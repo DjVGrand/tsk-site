@@ -29,8 +29,8 @@ const SEO = Object.assign({
 }, site.seo || {});
 const PAGE_DEF = {
   catalog: { title: "Каталог ТСК — комплексы для дистанций по спортивному туризму",
-    description: "ТСК 1, ТСК 2, ТСК комби и ТСК «Параллельные перила»: длина 15–31 м, ширина 4–13,5 м. Схемы перил, характеристики и 3D-модель каждого варианта." },
-  "tsk-pp": { title: "ТСК «Параллельные перила» — комплекс для этапа параллельные перила",
+    description: "ТСК 1, ТСК 2, ТСК комби и ТСК 5: длина 15–31 м, ширина 4–13,5 м. Схемы перил, характеристики и 3D-модель каждого варианта." },
+  "tsk-pp": { title: "ТСК 5 — комплекс для этапа параллельные перила",
     description: "Туристский спортивный комплекс для этапа «Переправа по параллельным перилам»: два пояса ферм, точки опоры на исходной и целевой стороне. Варианты 3/15, 6/15, 9/15." },
   "tsk-1": { title: "ТСК 1 — комплекс для навесной переправы, подъёма и спуска",
     description: "Туристский спортивный комплекс ТСК 1: подъём и спуск по навесной переправе, подъём, спуск, вертикальный маятник. 5 вариантов размеров, до 16 ниток." },
@@ -163,7 +163,7 @@ fs.mkdirSync(path.join(OUT, "winter"), { recursive: true });
 fs.writeFileSync(path.join(OUT, "winter", "index.html"), w);
 
 for (const f of ["favicon.ico", "favicon.svg", "site.webmanifest"]) if (fs.existsSync(f)) fs.copyFileSync(f, path.join(OUT, f));
-for (const d of ["photos", "images", "content", "admin", "eng", "brand"]) if (fs.existsSync(d)) fs.cpSync(d, path.join(OUT, d), { recursive: true });
+for (const d of ["photos", "images", "content", "admin", "eng", "brand", "3d"]) if (fs.existsSync(d)) fs.cpSync(d, path.join(OUT, d), { recursive: true });
 if (fs.existsSync("CNAME")) fs.copyFileSync("CNAME", path.join(OUT, "CNAME"));
 // robots.txt и sitemap.xml
 fs.writeFileSync(path.join(OUT, "robots.txt"), SEO.index
@@ -171,5 +171,5 @@ fs.writeFileSync(path.join(OUT, "robots.txt"), SEO.index
   : `User-agent: *\nDisallow: /\n`);
 const today = new Date().toISOString().slice(0, 10);
 fs.writeFileSync(path.join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PAGES.map((pg) =>
-  `  <url><loc>${base}${pg.path}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>${pg.key === "home" ? "1.0" : pg.product ? "0.9" : "0.7"}</priority></url>`).join("\n")}\n</urlset>\n`);
+  `  <url><loc>${base}${pg.path}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>${pg.key === "home" ? "1.0" : pg.product ? "0.9" : "0.7"}</priority></url>`).join("\n")}\n  <url><loc>${base}3d/</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>\n</urlset>\n`);
 console.log("Готово:", site.products.length, "конструкций,", site.album.length, "фото в альбоме,", (site.news || []).length, "новостей");
