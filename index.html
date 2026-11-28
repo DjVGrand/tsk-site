@@ -947,10 +947,12 @@ function mount3D(box,cfg){
   /* ТСК 1: продольная обвязка опущена — низ фермы на 2,20 м (ось 2,375), чтобы под ней проходили люди и пояс принимал
      нагрузку от горизонтальных опор; поперечные фермы (по ширине) остаются наверху рам. */
   const T1=cfg.type===1&&!cfg.spec, HL=T1?2.375:H1;
+  /* ТСК 1 12/30 (ширина ≥ 12 м): средняя линия стоек по ширине — 9 стоек (3×3); нитки делятся на две полосы по обе стороны от неё */
+  const T1W=T1&&cfg.W>=12;
   const BARS1=[[1.078],[5.234],[1.078]], BARS2=[[1.078,2.234],[1.078,2.234,5.234],[1.078,2.234]];
   const PO=0.254;   // ось опоры от оси стойки (опора проходит вплотную к поясам фермы)
-  const lanes = combi ? [{z0:-W/2,z1:0,k:1},{z0:0,z1:W/2,k:3}] : [{z0:-W/2,z1:W/2,k:two?2:1}];
-  const zs = combi ? [-W/2,0,W/2] : [-W/2,W/2];
+  const lanes = combi ? [{z0:-W/2,z1:0,k:1},{z0:0,z1:W/2,k:3}] : T1W ? [{z0:-W/2,z1:0,k:1},{z0:0,z1:W/2,k:1}] : [{z0:-W/2,z1:W/2,k:two?2:1}];
+  const zs = (combi||T1W) ? [-W/2,0,W/2] : [-W/2,W/2];
   const lowAt = z => lanes.some(l=>l.k>=2&&(Math.abs(z-l.z0)<1e-6||Math.abs(z-l.z1)<1e-6));
   /* ТСК комби: по дальней линии стоек (полоса «как ТСК 1») — одинарный пояс продольных ферм на нижнем ярусе */
   const farOnly = z => combi && Math.abs(z+W/2)<1e-6;
@@ -1061,7 +1063,7 @@ function mount3D(box,cfg){
       lanes.forEach(l=>(l.k>=2?BARS2:BARS1)[i].forEach(h=>{ const r=need[h]||[l.z0,l.z1]; need[h]=[Math.min(r[0],l.z0),Math.max(r[1],l.z1)]; }));
       Object.entries(need).forEach(([h,[z0,z1]])=>st.pipes.push([PX[i],+h,z0===-W/2?z0-0.45:z0-0.45,z1+0.45,x,zs.filter(z=>z>=z0-1e-6&&z<=z1+1e-6)])); });
     lanes.forEach(l=>{
-      const b=l.k>=2?BARS2:BARS1, top=b[1][b[1].length-1], w=l.z1-l.z0, n=combi?Math.max(2,Math.round(cfg.n/2)):cfg.n;
+      const b=l.k>=2?BARS2:BARS1, top=b[1][b[1].length-1], w=l.z1-l.z0, n=(combi||T1W)?Math.max(2,Math.round(cfg.n/2)):cfg.n;
       const [a,m,e]=PX;
       for(let k=0;k<n;k++){
         const z=l.z0+0.45+k*(w-0.9)/Math.max(n-1,1), R=(x0,y0,x1,y1)=>st.ropes.push([x0,y0,z,x1,y1,z]);
