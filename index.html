@@ -982,8 +982,11 @@ function mount3D(box,cfg){
     const isCar=new Set(), key=(x,y,z)=>[x,y,z].map(v=>Math.round(v*100)).join();
     st.posts.forEach(([x,z,lv,top,bcube])=>{
       const lev=[...lv].sort((a,b)=>a-b); let y0=0.012;
-      if(bcube===undefined) boxes.base.push([V(x,0.006,z),V(0.42,0.012,0.42)]);
-      else { boxes.base.push([V(x,0.025,z),V(0.35,0.05,0.35)]); y0=0.05; }
+      if(bcube===undefined){ boxes.base.push([V(x,0.006,z),V(0.42,0.012,0.42)]);
+        /* Опорный крест под стойкой (по модели ТСК 1 9/30): два бруса 1200 мм, профиль 50×50, крест-накрест по диагоналям */
+        [[1,1],[1,-1]].forEach(([dx,dz])=>beams.push([V(x-dx*0.424,0.025,z-dz*0.424),V(x+dx*0.424,0.025,z+dz*0.424),0.05])); }
+      else { boxes.base.push([V(x,0.025,z),V(0.35,0.05,0.35)]); y0=0.05;
+        [[1,1],[1,-1]].forEach(([dx,dz])=>beams.push([V(x-dx*0.424,0.025,z-dz*0.424),V(x+dx*0.424,0.025,z+dz*0.424),0.05])); }
       if(bcube){ tfCubes.push(V(x,0.05+0.185,z)); y0=0.05+0.37; }
       lev.forEach((y,i)=>{
         const car=st.carriage||(st.carTop&&i===lev.length-1&&lev.length>2);
@@ -1018,7 +1021,7 @@ function mount3D(box,cfg){
     if(Math.abs(Math.abs(z)-edge)>1e-3) return;
     const o=Math.sign(z)||1;
     [-1,1].forEach(sx=>{
-      beams.push([V(x+sx*0.15,0.025,z+o*0.14),V(x+sx*1.0,0.025,z+o*0.99),0.05]);
+      beams.push([V(x+sx*0.40,0.025,z+o*0.40),V(x+sx*1.05,0.025,z+o*1.05),0.05]);   /* удлинитель крестовой опоры — от конца луча креста наружу */
       beams.push([V(x+sx*0.19,1.064,z+o*0.19),V(x+sx*0.935,0.05,z+o*0.935),0.04]);
       beams.push([V(x+sx*0.10,1.07,z+o*0.17),V(x+sx*0.24,1.07,z+o*0.17),0.03]);
     });
@@ -1030,7 +1033,10 @@ function mount3D(box,cfg){
     const sp=cfg.spec, xs=[...new Set(sp.posts.map(p=>p[0]))].sort((a,b)=>a-b);
     build(sp);
     (sp.braces||[]).forEach(b=>segs.brace.push([V(b[0],b[1],b[2]),V(b[3],b[4],b[5])]));
-    if(sp.legs) sp.legs.forEach(b=>beams.push([V(b[0],b[1],b[2]),V(b[3],b[4],b[5]),b[6]||0.04]));
+    if(sp.legs) sp.legs.forEach(b=>{ let a=V(b[0],b[1],b[2]), e=V(b[3],b[4],b[5]);
+      /* нижний брус ноги — удлинитель, продолжение луча опорного креста: начинается у конца луча */
+      if(b[1]<0.1&&b[4]<0.1){ const d=e.clone().sub(a); a=a.clone().addScaledVector(d,0.294); e=a.clone().addScaledVector(d,0.765); a.y=e.y=0.025; }
+      beams.push([a,e,b[6]||0.04]); });
     else { const edge=Math.max(...sp.posts.map(q=>Math.abs(q[1]))); sp.posts.forEach(([x,z])=>legs(x,z,edge)); }
     if(sp.autoBraces) sp.posts.forEach(([x,z,lv])=>{   // укосины по тому же правилу, что у остальных моделей
       const i=xs.indexOf(x), lev=[...lv].sort((p,q)=>p-q), th=lev[0], inw=i===0?1:(i===xs.length-1?-1:0);
