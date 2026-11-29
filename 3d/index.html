@@ -410,6 +410,13 @@ function buildModel(cfg){
       for(let k=1;k<n;k++){ plate(k*SEG-0.012,0.024,0.4); plate(k*SEG+0.012,0.024,0.4); gus(k*SEG-0.024,-1); gus(k*SEG+0.024,1); }
       plate(h+0.01,0.02,0.4); gus(h,-1);
     });
+    const strapM=new T.MeshLambertMaterial({color:0x1b1d1f,side:T.DoubleSide}), buckM=new T.MeshLambertMaterial({color:0x5d6469});
+    /* ремень — плоская лента: ширина поперёк направления обхода */
+    const ribbon=(cv,w)=>{ const N=140, P=cv.getSpacedPoints(N), c=new T.Vector3(); P.forEach(q=>c.add(q)); c.multiplyScalar(1/P.length);
+      const pos=[], idx=[], t=new T.Vector3(), d=new T.Vector3(), b=new T.Vector3();
+      for(let i=0;i<=N;i++){ const q=P[i%N]; t.subVectors(P[(i+1)%N],P[(i+N-1)%N]).normalize(); d.subVectors(c,q).normalize(); b.crossVectors(t,d).normalize();
+        pos.push(q.x+b.x*w/2,q.y+b.y*w/2,q.z+b.z*w/2, q.x-b.x*w/2,q.y-b.y*w/2,q.z-b.z*w/2); if(i<N) idx.push(2*i,2*i+1,2*i+2, 2*i+1,2*i+3,2*i+2); }
+      const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
     /* горизонтальная опора лежит на приваренной к колонне полке: лист с ложементом под трубу 159 и косынка снизу */
     pipes.forEach(([px,py,z0,z1,pxx,pzs])=>{ const sd=Math.sign(px-pxx)||1, r0=R, r1=Math.abs(px-pxx)+0.09, L=r1-r0, top=py-0.0795-0.004;
       pzs.forEach(pz=>{
@@ -417,6 +424,12 @@ function buildModel(cfg){
         const cr=new T.Mesh(new T.CylinderGeometry(0.0835,0.0835,0.2,20,1,true,-Math.PI/2,Math.PI),new T.MeshLambertMaterial({color:0xdadddf,side:T.DoubleSide})); cr.rotation.x=Math.PI/2; cr.position.set(px,py,pz); cr.castShadow=true; scene.add(cr);
         const tri=new T.Shape(); tri.moveTo(0,0); tri.lineTo(L,0); tri.lineTo(0,-0.2); tri.lineTo(0,0);
         const gg=new T.Mesh(new T.ExtrudeGeometry(tri,{depth:0.012,bevelEnabled:false}),dark); gg.scale.x=sd; gg.position.set(pxx+sd*r0,top-0.012,pz-0.006); gg.castShadow=true; scene.add(gg);
+        /* кольцевые рэтчеты: два ремня крест-накрест — охватывают трубу снаружи и уходят за колонну; храповик на внешней стороне трубы */
+        [-1,1].forEach(sg=>{ const rp=0.0795+0.006, rc=R+0.006, zs=pz+sg*0.14, pts=[];
+          for(let k=0;k<=12;k++){ const a=Math.PI/2-k*Math.PI/12; pts.push(V(px+sd*rp*Math.cos(a),py+rp*Math.sin(a),zs)); }
+          for(let k=0;k<=12;k++){ const f=k/12*Math.PI; pts.push(V(pxx-sd*rc*Math.sin(f),py-0.11+0.22*k/12,pz+sg*rc*Math.cos(f))); }
+          const tb=new T.Mesh(ribbon(new T.CatmullRomCurve3(pts,true,"catmullrom",0.2),0.04),strapM); tb.castShadow=true; scene.add(tb);
+          const bk=new T.Mesh(new T.BoxGeometry(0.05,0.13,0.07),buckM); bk.position.set(px+sd*(rp+0.028),py,zs); scene.add(bk); });
       });
     });
     (__lastSt.logs||cfg.spec.logs||[]).forEach(([x0,x1,z,y,r])=>{ const len=x1-x0;
@@ -663,6 +676,13 @@ function mount3D(box,cfg){
       for(let k=1;k<n;k++){ plate(k*SEG-0.012,0.024,0.4); plate(k*SEG+0.012,0.024,0.4); gus(k*SEG-0.024,-1); gus(k*SEG+0.024,1); }
       plate(h+0.01,0.02,0.4); gus(h,-1);
     });
+    const strapM=new T.MeshLambertMaterial({color:0x1b1d1f,side:T.DoubleSide}), buckM=new T.MeshLambertMaterial({color:0x5d6469});
+    /* ремень — плоская лента: ширина поперёк направления обхода */
+    const ribbon=(cv,w)=>{ const N=140, P=cv.getSpacedPoints(N), c=new T.Vector3(); P.forEach(q=>c.add(q)); c.multiplyScalar(1/P.length);
+      const pos=[], idx=[], t=new T.Vector3(), d=new T.Vector3(), b=new T.Vector3();
+      for(let i=0;i<=N;i++){ const q=P[i%N]; t.subVectors(P[(i+1)%N],P[(i+N-1)%N]).normalize(); d.subVectors(c,q).normalize(); b.crossVectors(t,d).normalize();
+        pos.push(q.x+b.x*w/2,q.y+b.y*w/2,q.z+b.z*w/2, q.x-b.x*w/2,q.y-b.y*w/2,q.z-b.z*w/2); if(i<N) idx.push(2*i,2*i+1,2*i+2, 2*i+1,2*i+3,2*i+2); }
+      const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
     /* горизонтальная опора лежит на приваренной к колонне полке: лист с ложементом под трубу 159 и косынка снизу */
     pipes.forEach(([px,py,z0,z1,pxx,pzs])=>{ const sd=Math.sign(px-pxx)||1, r0=R, r1=Math.abs(px-pxx)+0.09, L=r1-r0, top=py-0.0795-0.004;
       pzs.forEach(pz=>{
@@ -670,6 +690,12 @@ function mount3D(box,cfg){
         const cr=new T.Mesh(new T.CylinderGeometry(0.0835,0.0835,0.2,20,1,true,-Math.PI/2,Math.PI),new T.MeshLambertMaterial({color:0xdadddf,side:T.DoubleSide})); cr.rotation.x=Math.PI/2; cr.position.set(px,py,pz); cr.castShadow=true; scene.add(cr);
         const tri=new T.Shape(); tri.moveTo(0,0); tri.lineTo(L,0); tri.lineTo(0,-0.2); tri.lineTo(0,0);
         const gg=new T.Mesh(new T.ExtrudeGeometry(tri,{depth:0.012,bevelEnabled:false}),dark); gg.scale.x=sd; gg.position.set(pxx+sd*r0,top-0.012,pz-0.006); gg.castShadow=true; scene.add(gg);
+        /* кольцевые рэтчеты: два ремня крест-накрест — охватывают трубу снаружи и уходят за колонну; храповик на внешней стороне трубы */
+        [-1,1].forEach(sg=>{ const rp=0.0795+0.006, rc=R+0.006, zs=pz+sg*0.14, pts=[];
+          for(let k=0;k<=12;k++){ const a=Math.PI/2-k*Math.PI/12; pts.push(V(px+sd*rp*Math.cos(a),py+rp*Math.sin(a),zs)); }
+          for(let k=0;k<=12;k++){ const f=k/12*Math.PI; pts.push(V(pxx-sd*rc*Math.sin(f),py-0.11+0.22*k/12,pz+sg*rc*Math.cos(f))); }
+          const tb=new T.Mesh(ribbon(new T.CatmullRomCurve3(pts,true,"catmullrom",0.2),0.04),strapM); tb.castShadow=true; scene.add(tb);
+          const bk=new T.Mesh(new T.BoxGeometry(0.05,0.13,0.07),buckM); bk.position.set(px+sd*(rp+0.028),py,zs); scene.add(bk); });
       });
     });
     /* брёвна на стальных опорах */
