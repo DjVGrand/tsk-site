@@ -352,23 +352,7 @@ footer .logo .mark .mk-z{stroke:currentColor}
 .benefit svg{width:48px;height:48px}
 .cat-filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--cord);border-radius:var(--r);background:var(--surface)}
 /* подбор */
-.pick{display:grid;grid-template-columns:1fr 1.1fr;gap:24px;align-items:start}
-.pick-q{display:flex;flex-direction:column;gap:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px}
-.pick .q{display:flex;flex-direction:column;gap:8px}
-.pick .chips{display:flex;flex-wrap:wrap;gap:6px}
-.pick .chip{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 13px;cursor:pointer;font-size:.88rem;font-weight:500}
-.pick .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .muted-s{font-weight:400;color:var(--muted);font-size:.8rem}
-.pick-r{display:flex;flex-direction:column;gap:10px}
-.pick-h{font-size:1rem}
-.pres{display:flex;flex-direction:column;gap:10px}
-.pr{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px}
-.pr img{width:110px;aspect-ratio:3/2;object-fit:cover;border-radius:3px;background:var(--soft)}
-.pr h3{font-size:1.05rem}
-.pr .meta{font-size:.85rem;color:var(--muted)}
-.pr .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-.pr .btn{padding:6px 12px;font-size:.85rem}
-@media (max-width:860px){.pick{grid-template-columns:1fr}}
 @media (max-width:420px){.pr{grid-template-columns:1fr}.pr img{width:100%}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* Страница комплекса (для поисковиков и посетителей из поиска) и ссылки в подвале */
@@ -454,7 +438,6 @@ footer{background:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,tr
             <p class="lead" data-txt="home.4" data-tl="Туристские спортивные комплексы · Вводный текст">Сборные конструкции из алюминиевых пространственных ферм для тренировок и соревнований по спортивному туризму. Подъём и спуск, навесная переправа, параллельные перила, вертикальный маятник — на любой ровной площадке, без деревьев и склонов.</p>
             <div class="actions">
               <a class="btn btn-rope" href="#catalog" data-txt="home.5" data-tl="Туристские спортивные комплексы · Кнопка">Смотреть каталог</a>
-              <a class="btn btn-ghost" href="#pick" data-txt="home.6" data-tl="Туристские спортивные комплексы · Кнопка">Подобрать комплекс</a>
             </div>
           </div>
           <figure class="plate" style="margin:0">
@@ -521,25 +504,6 @@ footer{background:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,tr
     </section>
 
 
-    <section id="pick" class="pick-sec">
-      <div class="wrap">
-        <div class="sec-head"><div><span class="eyebrow" data-txt="pick.1" data-tl="Надпись над заголовком">Подбор</span><h2 style="margin-top:6px" data-txt="pick.2" data-tl="Заголовок блока">Подобрать комплекс</h2><p data-txt="pick.3" data-tl="Текст под заголовком">Ответьте на три вопроса — покажем подходящие варианты из каталога.</p></div></div>
-        <div class="pick">
-          <div class="pick-q">
-            <div class="q"><b data-txt="pick.4" data-tl="Вопрос 1">Дисциплина</b><div class="chips" data-q="disc">
-              <button type="button" class="chip" data-v="пешеходная" aria-pressed="true" data-txt="pick.5" data-tl="Вопрос 1 · Вариант 1">Дистанция – пешеходная</button>
-              <button type="button" class="chip" data-v="лыжная" aria-pressed="false" data-txt="pick.6" data-tl="Вопрос 1 · Вариант 2">Дистанция – лыжная</button></div></div>
-            <div class="q"><b data-txt="pick.7" data-tl="Вопрос 2">Для чего нужен комплекс</b><div class="chips" data-q="task">
-              <button type="button" class="chip" data-v="train" aria-pressed="true" data-txt="pick.8" data-tl="Вопрос 2 · Вариант 1">Тренировки</button>
-              <button type="button" class="chip" data-v="comp" aria-pressed="false" data-txt="pick.9" data-tl="Вопрос 2 · Вариант 2">Соревнования</button></div></div>
-            <div class="q"><b data-txt="pick.10" data-tl="Вопрос 3">Сколько ниток нужно одновременно</b><div class="chips" data-q="n">
-              <button type="button" class="chip" data-v="4" aria-pressed="false">до 4</button><button type="button" class="chip" data-v="8" aria-pressed="true">до 8</button><button type="button" class="chip" data-v="12" aria-pressed="false">до 12</button><button type="button" class="chip" data-v="16" aria-pressed="false">до 16</button><button type="button" class="chip" data-v="17" aria-pressed="false">больше 16</button></div></div>
-            <div class="q"><b data-txt="pick.11" data-tl="Вопрос 4">Обязательные этапы <span class="muted-s">необязательно</span></b><div class="chips" data-q="stages" data-multi></div></div>
-          </div>
-          <div class="pick-r"><b class="pick-h" data-txt="pick.12" data-tl="Заголовок результатов">Подходящие варианты</b><div id="pickRes"></div></div>
-        </div>
-      </div>
-    </section>
     <section class="band" id="request">
       <div class="wrap">
         <div>
@@ -767,32 +731,7 @@ const stageTitle=n=>n;
 renderCatalog();
 document.addEventListener("click",e=>{ if(e.target.closest("[data-allcat]")){ catStage=null; renderCatalog(); } });
 /* Подбор комплекса */
-const PICK={disc:"пешеходная",task:"train",n:8,stages:[]};
-(()=>{ const box=document.querySelector('[data-q="stages"]'); if(box){ const all=[...new Set(PRODUCTS.flatMap(p=>p.stages))]; box.innerHTML=all.map(s=>`<button type="button" class="chip" data-v="${esc(s)}" aria-pressed="false">${esc(stageTitle(s))}</button>`).join(""); } })();
-function pickResults(){
-  const res=[];
-  PRODUCTS.forEach(p=>p.variants.forEach((v,vi)=>{
-    if(PICK.task==="comp"&&!v.use.some(u=>/соревнован/i.test(u)&&u.includes(PICK.disc))) return;
-    if(PICK.n>16?v.n<=16:v.n<PICK.n) return;
-    if(!PICK.stages.every(s=>p.stages.includes(s))) return;
-    res.push({p,v,vi});
-  }));
-  res.sort((a,b)=>a.v.n-b.v.n||a.v.L-b.v.L);
-  return res;
-}
-function renderPick(){
-  const r=pickResults(), el=document.getElementById("pickRes"); if(!el) return;
-  el.innerHTML=r.length?`<div class="pres">${r.slice(0,6).map(({p,v,vi})=>`<div class="pr"><img src="${IMG[(p.renders[0]||p.images[0]||[])[1]||p.photos[0]]}" alt="">
-      <div><h3>${esc(v.name)}</h3><div class="meta">${fmtN(v.L)} × ${fmtN(v.W)} м · до ${esc(v.nText||v.n)} ниток · ${esc(v.use.length>1?"тренировки и соревнования":"тренировки")}</div>
-      <div class="act"><button type="button" class="btn btn-rope" data-pick-open="${esc(p.id)}" data-vi="${vi}">Подробнее${p.type?" и 3D":""}</button><a class="btn btn-ghost" href="#request" data-req="${esc(v.name)}">Запросить предложение</a></div></div></div>`).join("")}${r.length>6?`<p class="muted-s">и ещё ${r.length-6} — смотрите каталог</p>`:""}</div>`
-    :`<div class="empty">В каталоге нет готового варианта под эти условия. Напишите нам — подберём или изготовим под задачу.<div style="margin-top:12px"><a class="btn btn-rope" href="#request">Связаться</a></div></div>`;
-}
-document.querySelectorAll(".pick .chips").forEach(g=>g.addEventListener("click",e=>{ const b=e.target.closest(".chip"); if(!b) return; const q=g.dataset.q;
-  if(g.hasAttribute("data-multi")){ const on=b.getAttribute("aria-pressed")!=="true"; b.setAttribute("aria-pressed",on); PICK.stages=[...g.querySelectorAll('.chip[aria-pressed="true"]')].map(x=>x.dataset.v); }
-  else { g.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===b)); PICK[q]=q==="n"?+b.dataset.v:b.dataset.v; }
-  renderPick(); }));
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-pick-open]"); if(b){ openProduct(b.dataset.pickOpen,+b.dataset.vi); } });
-renderPick();
 // Просмотр фото на весь экран
 const lb=document.createElement("div"); lb.className="lightbox"; lb.hidden=true;
 lb.innerHTML=`<button type="button" class="lbx" aria-label="Закрыть">×</button><button type="button" class="lbn lbp" aria-label="Предыдущее фото">‹</button><figure><img id="lbImg" alt=""></figure><button type="button" class="lbn lbnx" aria-label="Следующее фото">›</button>`;
@@ -1327,7 +1266,7 @@ function show(v){
 function route(){
   let h=location.hash.slice(1);
   if(!h&&window.ROUTE) h=window.ROUTE.view;   // отдельные страницы сайта (/catalog/, /about/…) — их раздел
-  if(h==="request"||h==="pick"){show("home"); document.getElementById(h).scrollIntoView({behavior:"smooth"}); return;}
+  if(h==="request"){show("home"); document.getElementById(h).scrollIntoView({behavior:"smooth"}); return;}
   if(!["home","catalog","photos","about"].concat(NEWS_ON?["news"]:[]).includes(h)) h="home";
   show(h); window.scrollTo(0,0);
 }
