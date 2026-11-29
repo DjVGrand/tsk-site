@@ -410,7 +410,24 @@ function buildModel(cfg){
       for(let k=1;k<n;k++){ plate(k*SEG-0.012,0.024,0.4); plate(k*SEG+0.012,0.024,0.4); gus(k*SEG-0.024,-1); gus(k*SEG+0.024,1); }
       plate(h+0.01,0.02,0.4); gus(h,-1);
     });
-    const strapM=new T.MeshLambertMaterial({color:0x1b1d1f,side:T.DoubleSide}), buckM=new T.MeshLambertMaterial({color:0x5d6469});
+    const strapM=new T.MeshLambertMaterial({color:0x26292c,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}), buckM=new T.MeshLambertMaterial({color:0x3a3f44});
+    /* рэтчет: плоскость ремня задаётся осью u (от колонны к трубе) и наклонной v = (y+z·sg)/√2 */
+    const strapLoop=(cx,cz,px,py,sd,sg,r0,r1,top)=>{ const g=0.006, S2=Math.SQRT2, P=[]; const pu=Math.abs(px-cx);
+      for(let k=0;k<48;k++){ const a=k/48*Math.PI*2; P.push([pu+(0.0795+g)*Math.cos(a),(0.0795+g)*S2*Math.sin(a)]); P.push([(R+g)*Math.cos(a),(R+g)*S2*Math.sin(a)]); }
+      [[r0,top+g],[r1+g,top+g],[r1+g,top-0.012-g],[r0,top-0.012-g]].forEach(([u,y])=>P.push([u,(y-py)*S2]));
+      P.sort((A,B)=>A[0]-B[0]||A[1]-B[1]); const cr=(o,A,B)=>(A[0]-o[0])*(B[1]-o[1])-(A[1]-o[1])*(B[0]-o[0]); const lo=[],hi=[];
+      for(const q of P){ while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0) lo.pop(); lo.push(q); }
+      for(let i=P.length-1;i>=0;i--){ const q=P[i]; while(hi.length>1&&cr(hi[hi.length-2],hi[hi.length-1],q)<=0) hi.pop(); hi.push(q); }
+      const H=lo.slice(0,-1).concat(hi.slice(0,-1)); let L=0; const seg=H.map((q,i)=>{const n=H[(i+1)%H.length], d=Math.hypot(n[0]-q[0],n[1]-q[1]); L+=d; return d;});
+      const N=160, pts=[]; let i=0, acc=0; for(let k=0;k<N;k++){ const tgt=k/N*L; while(acc+seg[i]<tgt){acc+=seg[i]; i++;} const q=H[i], n=H[(i+1)%H.length], t=(tgt-acc)/seg[i];
+        const u=q[0]+(n[0]-q[0])*t, v=q[1]+(n[1]-q[1])*t; pts.push(V(cx+sd*u, py+v/S2, cz+sg*v/S2)); }
+      const nrm=new T.Vector3(sd,0,0).cross(new T.Vector3(0,1/S2,sg/S2)).normalize(), w=0.035, pos=[], idx=[];
+      for(let k=0;k<=N;k++){ const q=pts[k%N]; pos.push(q.x+nrm.x*w/2,q.y+nrm.y*w/2,q.z+nrm.z*w/2, q.x-nrm.x*w/2,q.y-nrm.y*w/2,q.z-nrm.z*w/2); if(k<N) idx.push(2*k,2*k+1,2*k+2, 2*k+1,2*k+3,2*k+2); }
+      const gg=new T.BufferGeometry(); gg.setAttribute('position',new T.Float32BufferAttribute(pos,3)); gg.setIndex(idx); gg.computeVertexNormals();
+      const m=new T.Mesh(gg,strapM); m.castShadow=true; scene.add(m);
+      /* храповик: на внешней стороне трубы, по плоскости ремня */
+      const tv=new T.Vector3(0,1/S2,sg/S2), ox=new T.Vector3(sd,0,0), bk=new T.Mesh(new T.BoxGeometry(0.022,0.11,0.045),buckM);
+      bk.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(ox,tv,nrm)); bk.position.set(cx+sd*(pu+0.0795+g+0.011),py,cz); bk.castShadow=true; scene.add(bk); };
     /* ремень — плоская лента: ширина поперёк направления обхода */
     const ribbon=(cv,w)=>{ const N=140, P=cv.getSpacedPoints(N), c=new T.Vector3(); P.forEach(q=>c.add(q)); c.multiplyScalar(1/P.length);
       const pos=[], idx=[], t=new T.Vector3(), d=new T.Vector3(), b=new T.Vector3();
@@ -424,12 +441,9 @@ function buildModel(cfg){
         const cr=new T.Mesh(new T.CylinderGeometry(0.0835,0.0835,0.2,20,1,true,-Math.PI/2,Math.PI),new T.MeshLambertMaterial({color:0xdadddf,side:T.DoubleSide})); cr.rotation.x=Math.PI/2; cr.position.set(px,py,pz); cr.castShadow=true; scene.add(cr);
         const tri=new T.Shape(); tri.moveTo(0,0); tri.lineTo(L,0); tri.lineTo(0,-0.2); tri.lineTo(0,0);
         const gg=new T.Mesh(new T.ExtrudeGeometry(tri,{depth:0.012,bevelEnabled:false}),dark); gg.scale.x=sd; gg.position.set(pxx+sd*r0,top-0.012,pz-0.006); gg.castShadow=true; scene.add(gg);
-        /* кольцевые рэтчеты: два ремня крест-накрест — охватывают трубу снаружи и уходят за колонну; храповик на внешней стороне трубы */
-        [-1,1].forEach(sg=>{ const rp=0.0795+0.006, rc=R+0.006, zs=pz+sg*0.14, pts=[];
-          for(let k=0;k<=12;k++){ const a=Math.PI/2-k*Math.PI/12; pts.push(V(px+sd*rp*Math.cos(a),py+rp*Math.sin(a),zs)); }
-          for(let k=0;k<=12;k++){ const f=k/12*Math.PI; pts.push(V(pxx-sd*rc*Math.sin(f),py-0.11+0.22*k/12,pz+sg*rc*Math.cos(f))); }
-          const tb=new T.Mesh(ribbon(new T.CatmullRomCurve3(pts,true,"catmullrom",0.2),0.04),strapM); tb.castShadow=true; scene.add(tb);
-          const bk=new T.Mesh(new T.BoxGeometry(0.05,0.13,0.07),buckM); bk.position.set(px+sd*(rp+0.028),py,zs); scene.add(bk); });
+        /* кольцевые рэтчеты: два ремня крест-накрест. Каждый лежит в своей плоскости под 45° и охватывает трубу, полку и колонну,
+           как ремень на шкивах (выпуклая оболочка их сечений), с ровным зазором 6 мм; храповик — снаружи трубы */
+        [-1,1].forEach(sg=>{ strapLoop(pxx,pz,px,py,sd,sg,r0,r1,top); });
       });
     });
     (__lastSt.logs||cfg.spec.logs||[]).forEach(([x0,x1,z,y,r])=>{ const len=x1-x0;
@@ -676,7 +690,24 @@ function mount3D(box,cfg){
       for(let k=1;k<n;k++){ plate(k*SEG-0.012,0.024,0.4); plate(k*SEG+0.012,0.024,0.4); gus(k*SEG-0.024,-1); gus(k*SEG+0.024,1); }
       plate(h+0.01,0.02,0.4); gus(h,-1);
     });
-    const strapM=new T.MeshLambertMaterial({color:0x1b1d1f,side:T.DoubleSide}), buckM=new T.MeshLambertMaterial({color:0x5d6469});
+    const strapM=new T.MeshLambertMaterial({color:0x26292c,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}), buckM=new T.MeshLambertMaterial({color:0x3a3f44});
+    /* рэтчет: плоскость ремня задаётся осью u (от колонны к трубе) и наклонной v = (y+z·sg)/√2 */
+    const strapLoop=(cx,cz,px,py,sd,sg,r0,r1,top)=>{ const g=0.006, S2=Math.SQRT2, P=[]; const pu=Math.abs(px-cx);
+      for(let k=0;k<48;k++){ const a=k/48*Math.PI*2; P.push([pu+(0.0795+g)*Math.cos(a),(0.0795+g)*S2*Math.sin(a)]); P.push([(R+g)*Math.cos(a),(R+g)*S2*Math.sin(a)]); }
+      [[r0,top+g],[r1+g,top+g],[r1+g,top-0.012-g],[r0,top-0.012-g]].forEach(([u,y])=>P.push([u,(y-py)*S2]));
+      P.sort((A,B)=>A[0]-B[0]||A[1]-B[1]); const cr=(o,A,B)=>(A[0]-o[0])*(B[1]-o[1])-(A[1]-o[1])*(B[0]-o[0]); const lo=[],hi=[];
+      for(const q of P){ while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0) lo.pop(); lo.push(q); }
+      for(let i=P.length-1;i>=0;i--){ const q=P[i]; while(hi.length>1&&cr(hi[hi.length-2],hi[hi.length-1],q)<=0) hi.pop(); hi.push(q); }
+      const H=lo.slice(0,-1).concat(hi.slice(0,-1)); let L=0; const seg=H.map((q,i)=>{const n=H[(i+1)%H.length], d=Math.hypot(n[0]-q[0],n[1]-q[1]); L+=d; return d;});
+      const N=160, pts=[]; let i=0, acc=0; for(let k=0;k<N;k++){ const tgt=k/N*L; while(acc+seg[i]<tgt){acc+=seg[i]; i++;} const q=H[i], n=H[(i+1)%H.length], t=(tgt-acc)/seg[i];
+        const u=q[0]+(n[0]-q[0])*t, v=q[1]+(n[1]-q[1])*t; pts.push(V(cx+sd*u, py+v/S2, cz+sg*v/S2)); }
+      const nrm=new T.Vector3(sd,0,0).cross(new T.Vector3(0,1/S2,sg/S2)).normalize(), w=0.035, pos=[], idx=[];
+      for(let k=0;k<=N;k++){ const q=pts[k%N]; pos.push(q.x+nrm.x*w/2,q.y+nrm.y*w/2,q.z+nrm.z*w/2, q.x-nrm.x*w/2,q.y-nrm.y*w/2,q.z-nrm.z*w/2); if(k<N) idx.push(2*k,2*k+1,2*k+2, 2*k+1,2*k+3,2*k+2); }
+      const gg=new T.BufferGeometry(); gg.setAttribute('position',new T.Float32BufferAttribute(pos,3)); gg.setIndex(idx); gg.computeVertexNormals();
+      const m=new T.Mesh(gg,strapM); m.castShadow=true; scene.add(m);
+      /* храповик: на внешней стороне трубы, по плоскости ремня */
+      const tv=new T.Vector3(0,1/S2,sg/S2), ox=new T.Vector3(sd,0,0), bk=new T.Mesh(new T.BoxGeometry(0.022,0.11,0.045),buckM);
+      bk.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(ox,tv,nrm)); bk.position.set(cx+sd*(pu+0.0795+g+0.011),py,cz); bk.castShadow=true; scene.add(bk); };
     /* ремень — плоская лента: ширина поперёк направления обхода */
     const ribbon=(cv,w)=>{ const N=140, P=cv.getSpacedPoints(N), c=new T.Vector3(); P.forEach(q=>c.add(q)); c.multiplyScalar(1/P.length);
       const pos=[], idx=[], t=new T.Vector3(), d=new T.Vector3(), b=new T.Vector3();
@@ -690,12 +721,9 @@ function mount3D(box,cfg){
         const cr=new T.Mesh(new T.CylinderGeometry(0.0835,0.0835,0.2,20,1,true,-Math.PI/2,Math.PI),new T.MeshLambertMaterial({color:0xdadddf,side:T.DoubleSide})); cr.rotation.x=Math.PI/2; cr.position.set(px,py,pz); cr.castShadow=true; scene.add(cr);
         const tri=new T.Shape(); tri.moveTo(0,0); tri.lineTo(L,0); tri.lineTo(0,-0.2); tri.lineTo(0,0);
         const gg=new T.Mesh(new T.ExtrudeGeometry(tri,{depth:0.012,bevelEnabled:false}),dark); gg.scale.x=sd; gg.position.set(pxx+sd*r0,top-0.012,pz-0.006); gg.castShadow=true; scene.add(gg);
-        /* кольцевые рэтчеты: два ремня крест-накрест — охватывают трубу снаружи и уходят за колонну; храповик на внешней стороне трубы */
-        [-1,1].forEach(sg=>{ const rp=0.0795+0.006, rc=R+0.006, zs=pz+sg*0.14, pts=[];
-          for(let k=0;k<=12;k++){ const a=Math.PI/2-k*Math.PI/12; pts.push(V(px+sd*rp*Math.cos(a),py+rp*Math.sin(a),zs)); }
-          for(let k=0;k<=12;k++){ const f=k/12*Math.PI; pts.push(V(pxx-sd*rc*Math.sin(f),py-0.11+0.22*k/12,pz+sg*rc*Math.cos(f))); }
-          const tb=new T.Mesh(ribbon(new T.CatmullRomCurve3(pts,true,"catmullrom",0.2),0.04),strapM); tb.castShadow=true; scene.add(tb);
-          const bk=new T.Mesh(new T.BoxGeometry(0.05,0.13,0.07),buckM); bk.position.set(px+sd*(rp+0.028),py,zs); scene.add(bk); });
+        /* кольцевые рэтчеты: два ремня крест-накрест. Каждый лежит в своей плоскости под 45° и охватывает трубу, полку и колонну,
+           как ремень на шкивах (выпуклая оболочка их сечений), с ровным зазором 6 мм; храповик — снаружи трубы */
+        [-1,1].forEach(sg=>{ strapLoop(pxx,pz,px,py,sd,sg,r0,r1,top); });
       });
     });
     /* брёвна на стальных опорах */
