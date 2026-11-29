@@ -81,10 +81,6 @@
       ],
       "schemes": [
         {
-          "title": "Визуализация",
-          "src": "images/tsk1-render.jpg"
-        },
-        {
           "title": "Схема с перилами",
           "src": "images/tsk1-shema.jpg"
         },
@@ -136,6 +132,20 @@
           "n": 16,
           "use": "full"
         }
+      ],
+      "renders": [
+        {
+          "title": "Общий вид",
+          "src": "images/renders/tsk1-3.jpg"
+        },
+        {
+          "title": "С высоты",
+          "src": "images/renders/tsk1-4.jpg"
+        },
+        {
+          "title": "Снизу у стойки",
+          "src": "images/renders/tsk1-5.jpg"
+        }
       ]
     },
     {
@@ -156,12 +166,12 @@
       ],
       "schemes": [
         {
-          "title": "Визуализация",
-          "src": "images/tsk2-render.jpg"
-        },
-        {
           "title": "Схема с перилами",
           "src": "images/tsk2-shema.jpg"
+        },
+        {
+          "title": "Каркас",
+          "src": "images/tsk2-karkas.jpg"
         }
       ],
       "photos": [
@@ -1381,6 +1391,24 @@
           },
           "modelL": 30.7
         }
+      ],
+      "renders": [
+        {
+          "title": "Общий вид",
+          "src": "images/renders/tsk2-3.jpg"
+        },
+        {
+          "title": "С высоты",
+          "src": "images/renders/tsk2-4.jpg"
+        },
+        {
+          "title": "С уровня глаз",
+          "src": "images/renders/tsk2-1.jpg"
+        },
+        {
+          "title": "Снизу у стойки",
+          "src": "images/renders/tsk2-5.jpg"
+        }
       ]
     },
     {
@@ -1400,10 +1428,6 @@
         "Навесная переправа"
       ],
       "schemes": [
-        {
-          "title": "Визуализация",
-          "src": "images/kombi-render.jpg"
-        },
         {
           "title": "Схема 6/24",
           "src": "images/kombi-6-24-shema.jpg"
@@ -2447,6 +2471,20 @@
           },
           "modelL": 30.7
         }
+      ],
+      "renders": [
+        {
+          "title": "Общий вид",
+          "src": "images/renders/kombi-3.jpg"
+        },
+        {
+          "title": "С высоты",
+          "src": "images/renders/kombi-4.jpg"
+        },
+        {
+          "title": "Снизу у стойки",
+          "src": "images/renders/kombi-5.jpg"
+        }
       ]
     },
     {
@@ -2460,10 +2498,6 @@
         "Переправа по параллельным перилам"
       ],
       "schemes": [
-        {
-          "title": "Визуализация",
-          "src": "images/tsk5-render.jpg"
-        },
         {
           "title": "Схема 3/15",
           "src": "images/tsk-pp-3-15.jpg"
@@ -3294,6 +3328,20 @@
               ]
             ]
           }
+        }
+      ],
+      "renders": [
+        {
+          "title": "Общий вид",
+          "src": "images/renders/tsk5-3.jpg"
+        },
+        {
+          "title": "С высоты",
+          "src": "images/renders/tsk5-4.jpg"
+        },
+        {
+          "title": "Снизу у стойки",
+          "src": "images/renders/tsk5-5.jpg"
         }
       ]
     }

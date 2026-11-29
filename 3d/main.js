@@ -6,10 +6,15 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshBVH } from 'three-mesh-bvh';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+// режим карточки сайта (/3d/model.html): одна площадка посреди двора, своя конструкция, орбитальная камера;
+// дальний план (здания, город, деревья за зоной) — панорама из той же сцены Blender на «стене» радиусом CARD.wall
+const VIEW = window.__VIEW || null;
 
 const CFG = {
   model: './models/yard.glb.wasm', groundJson: './models/ground/ground.json', groundDir: './models/ground/', variants: './models/variants.json', varDir: './models/variants/', motion: './models/motion.glb.wasm', avatar: './models/avatar.glb.wasm', hedges: './models/hedges.json', leaf: './models/leafcard.png', firs: './models/firs/', ground: './models/ground.webp',
   sky: './models/sky.jpg', env: './models/sky_env.hdr.wasm',
+  card: { dir: './models/card/', pad: [70, -19.85], height: 6, wall: 75 },
   // зона с запечённой землёй (координаты three: x, z) — она же граница прогулки
   zone: { x0: -4, x1: 180, z0: -47, z1: 37 }, groundY: 0.0,
   spawn: new THREE.Vector3(70, 0, -6), spawnYaw: 0,         // на дорожке у ТСК 2, лицом к конструкции
@@ -19,6 +24,7 @@ const CFG = {
   obstacleMinHeight: 0.28,                                   // ниже — пол (покрытия, дорожки, газон)
 };
 
+if (VIEW) { CFG.groundJson = CFG.card.dir + 'ground/ground.json'; CFG.groundDir = CFG.card.dir + 'ground/'; }
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -57,8 +63,8 @@ fetch(CFG.groundJson).then(r => r.json()).then(g => {
   }
 });
 const shadowCatch = new THREE.Mesh(new THREE.PlaneGeometry(Z.x1 - Z.x0, Z.z1 - Z.z0).rotateX(-Math.PI / 2),
-  new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false }));
-shadowCatch.position.set((Z.x0 + Z.x1) / 2, CFG.groundY + 0.002, (Z.z0 + Z.z1) / 2); shadowCatch.receiveShadow = true; scene.add(shadowCatch);
+  new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 }));
+shadowCatch.position.set((Z.x0 + Z.x1) / 2, CFG.groundY + 0.012, (Z.z0 + Z.z1) / 2); shadowCatch.receiveShadow = true; scene.add(shadowCatch);
 const inZone = (b, m = 0.5) => b.min.x >= Z.x0 - m && b.max.x <= Z.x1 + m && b.min.z >= Z.z0 - m && b.max.z <= Z.z1 + m;
 // покрытия сайта (большие общие сетки газона и дорожек) внутри зоны вырезаем в шейдере — там лежит запечённая земля
 function cutZone(mat) {
@@ -328,7 +334,7 @@ function posOnly(src) {
 let collider = null; const varColliders = {};            // конструкции верхнего ряда — свой коллайдер на каждый вариант
 const allColliders = () => [collider, ...Object.values(varColliders)].filter(Boolean);
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-loadAvatar(loader); loadMotion(loader);
+if (!VIEW) { loadAvatar(loader); loadMotion(loader); } else avatar.visible = false;
 const loadEl = document.getElementById('load'), startText = document.getElementById('startText'), goBtn = document.getElementById('go');
 loader.load(CFG.model, gltf => {
   const root = gltf.scene; scene.add(root); root.updateMatrixWorld(true);
@@ -347,6 +353,8 @@ loader.load(CFG.model, gltf => {
       if (k) { o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere(); o.computeBoundingBox?.(); window.__hiddenInst = (window.__hiddenInst || 0) + k; }
       box.setFromObject(o);
     }
+    if (VIEW && cardHide(box, size)) { hide.push(o); return; }
+    if (VIEW && Math.max(size.x, size.z) > 40 && !o.isInstancedMesh) cardCut(o);   // сборные меши: вырезаем треугольники на площадках и у коробок школы/ФОК
     if (overlapsZone(box) && box.max.y < 0.35 && Math.max(size.x, size.z) > 1.5 && inZone(box, 1.0)) { hide.push(o); return; }   // покрытие внутри зоны (опорные плиты стоек не трогаем)
     const small = Math.max(size.x, size.z) <= 1.5;
     if (overlapsZone(box) && box.max.y < 0.35 && !small) o.material = Array.isArray(o.material) ? o.material.map(cutZone) : cutZone(o.material);
@@ -443,6 +451,7 @@ loader.load(CFG.model, gltf => {
     window.__firs = meta.length;
   }
   function buildCollider() {
+    if (VIEW) { loadEl.hidden = true; return; }
     const merged = mergeGeometries(geos, false);
     merged.boundsTree = new MeshBVH(merged);
     collider = new THREE.Mesh(merged); collider.visible = false;
@@ -528,6 +537,7 @@ function loadVariant(ex, vi) {
 }
 async function initExhibits() {
   let meta; try { meta = await (await fetch(CFG.variants)).json(); } catch (e) { return; }
+  if (VIEW) { cardExhibit(meta); return; }
   const alu = Object.fromEntries(meta.exhibits.map(e => [e.id, e]));
   for (const a of meta.all) {
     const ex = { id: a.id, name: a.name, row: a.row, px: a.px, pz: a.pz, padL: a.padL, padW: a.padW, labels: a.labels, size: a.size, alu: !!alu[a.id] };
@@ -567,9 +577,9 @@ const viewBtn = document.getElementById('view');
 function toggleView() { firstPerson = !firstPerson; viewBtn.textContent = 'Вид: ' + (firstPerson ? '1-е лицо' : '3-е лицо'); avatar.visible = !firstPerson; }
 viewBtn.addEventListener('click', e => { e.stopPropagation(); toggleView(); });
 goBtn.addEventListener('click', () => { document.getElementById('start').hidden = true; if (!isTouch) canvas.requestPointerLock?.(); });
-canvas.addEventListener('click', () => { if (!isTouch && document.pointerLockElement !== canvas) canvas.requestPointerLock?.(); });
+canvas.addEventListener('click', () => { if (!VIEW && !isTouch && document.pointerLockElement !== canvas) canvas.requestPointerLock?.(); });
 addEventListener('mousemove', e => { if (document.pointerLockElement !== canvas) return; yaw -= e.movementX * CFG.turnSens; pitch -= e.movementY * CFG.turnSens; pitch = Math.max(-1.25, Math.min(1.1, pitch)); });
-addEventListener('wheel', e => { dist = Math.max(1.6, Math.min(9, dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: true });
+addEventListener('wheel', e => { if (VIEW) return; dist = Math.max(1.6, Math.min(9, dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: true });
 
 // джойстики
 function joystick(el) {
@@ -608,6 +618,7 @@ function collide() {
 const camRay = new THREE.Raycaster(); camRay.firstHitOnly = true;
 let walkPhase = 0, stepAmp = 0, clock = new THREE.Clock();
 function update(dt) {
+  if (VIEW) { orbit.update(); return; }
   // поворот камеры правым джойстиком
   yaw -= joyR.x * dt * 2.4; pitch -= joyR.y * dt * 1.6; pitch = Math.max(-1.25, Math.min(1.1, pitch));
   let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joyL.y;
@@ -652,10 +663,89 @@ function update(dt) {
   sun.position.copy(pos).addScaledVector(SUN_DIR, 120); sun.target.position.copy(pos);
 }
 
+// ---------- карточка сайта ----------
+let orbit = null, VIEWS = null; const vgroups = { ropes: [], bars: [] };
+const CARD_PADS = [[23, -20.275, 38, 23.55], [70, -19.85, 38, 22.7], [116.85, -19.85, 37.7, 22.7], [155.885, -18.185, 22.37, 19.37],
+  [29.48, 17.07, 37.74, 17.14], [77.22, 18.32, 39.74, 19.64], [117.275, 17.95, 22.37, 18.9], [148.96, 17.07, 23, 17.14]];   // three: x, z, длина, ширина
+const CARD_BOXES = [[-16, 57, -80, -50], [64, 105, -86, -50]];   // простые коробки школы и ФОК (в панораме — подробные)
+function cardHide(b, size) {
+  const [cx, cz] = CFG.card.pad, mx = (b.min.x + b.max.x) / 2, mz = (b.min.z + b.max.z) / 2;
+  if (Math.hypot(mx - cx, mz - cz) > CFG.card.wall + 25 && Math.max(size.x, size.z) < 300) return true;     // за «стеной» — не нужно
+  for (const [x, z, l, w] of CARD_PADS) if (b.min.x >= x - l / 2 - 1.6 && b.max.x <= x + l / 2 + 1.6 && b.min.z >= z - w / 2 - 1.6 && b.max.z <= z + w / 2 + 1.6 && b.max.y > 0.25) return true;
+  for (const [x0, x1, z0, z1] of CARD_BOXES) if (b.min.x >= x0 && b.max.x <= x1 && b.min.z >= z0 && b.max.z <= z1 && b.max.y > 1) return true;
+  return false;
+}
+function cardCut(o) {
+  const g = o.geometry, pos = g.attributes.position, idx = g.index; if (!pos) return;
+  o.updateMatrixWorld(true); const v = new THREE.Vector3(), c = new THREE.Vector3(), keep = [];
+  const n = idx ? idx.count : pos.count; let cut = 0;
+  const inside = (x, y, z) => { if (y > 0.25) for (const [px, pz, l, w] of CARD_PADS) if (Math.abs(x - px) < l / 2 + 1.6 && Math.abs(z - pz) < w / 2 + 1.6) return true;
+    if (y > 1) for (const [x0, x1, z0, z1] of CARD_BOXES) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return true; return false; };
+  for (let i = 0; i < n; i += 3) { c.set(0, 0, 0);
+    for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, idx ? idx.getX(i + k) : i + k).applyMatrix4(o.matrixWorld); c.add(v); }
+    c.multiplyScalar(1 / 3); if (inside(c.x, c.y, c.z)) { cut++; continue; }
+    for (let k = 0; k < 3; k++) keep.push(idx ? idx.getX(i + k) : i + k); }
+  if (!cut) return;
+  const ng = g.clone(); ng.setIndex(keep); o.geometry = ng;
+}
+function panoWall(tex) {     // направление из точки съёмки → точка на «стене» (цилиндр радиуса wall, сверху — купол)
+  const { height: h, wall: R } = CFG.card, Rs = 400, nu = 256, nv = 128, pos = [], uv = [], idx = [];
+  for (let j = 0; j <= nv; j++) { const th = j / nv * Math.PI;      // 0 — зенит
+    for (let i = 0; i <= nu; i++) { const ph = i / nu * Math.PI * 2;
+      const d = new THREE.Vector3(-Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph));   // u=0.5 — вперёд (−Z), вправо — +X, как у панорамы Blender
+      const hz = Math.hypot(d.x, d.z); let t = Math.min(hz > 1e-6 ? R / hz : Rs, Rs);
+      if (d.y < 0) t = Math.min(t, (h + 0.05) / -d.y);
+      pos.push(d.x * t, h + d.y * t, d.z * t); uv.push(i / nu, 1 - j / nv); } }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+  m.position.set(CFG.card.pad[0], 0, CFG.card.pad[1]); m.rotation.y = CFG.card.rot ?? 0; m.renderOrder = -2; m.frustumCulled = false; return m;
+}
+if (VIEW) {
+  document.body.classList.add('viewer'); scene.fog = null;
+  camera.fov = 42; camera.updateProjectionMatrix();
+  orbit = new OrbitControls(camera, canvas); orbit.enableDamping = true; orbit.maxPolarAngle = Math.PI / 2 - 0.05; orbit.minDistance = 4; orbit.maxDistance = 60;
+  const [cx, cz] = CFG.card.pad; orbit.target.set(cx, 2.2, cz); camera.position.set(cx - 18, 12, cz + 22);
+  const big = renderer.capabilities.maxTextureSize >= 8192 && !isTouch;
+  new THREE.TextureLoader().load(CFG.card.dir + 'pano_' + (big ? '8k' : '4k') + '.jpg', t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); scene.add(panoWall(t)); window.__pano = true; });
+  addEventListener('message', e => { const d = e.data || {}; if (d.tsk3d !== 'cmd') return; cardCmd(d); });
+  window.__cmd = cardCmd;
+}
+function cardCmd(d) {
+  if (d.view) viewSet(d.view);
+  if (d.toggle && vgroups[d.toggle]) vgroups[d.toggle].forEach(o => o.visible = !!d.on);
+  if ('spin' in d) { orbit.autoRotate = !!d.spin; orbit.autoRotateSpeed = 1.0; }
+}
+function viewSet(k) { const p = VIEWS && VIEWS[k]; if (!p) return;
+  const f = Math.min(2.2, Math.max(1, Math.pow(1.6 / camera.aspect, 0.85)));     // узкий (вертикальный) экран — камера дальше, чтобы конструкция вошла целиком
+  camera.position.copy(p[1]).addScaledVector(p[0].clone().sub(p[1]), f); orbit.target.copy(p[1]); orbit.update(); }
+function cardExhibit(meta) {
+  const ex = meta.exhibits.find(e => e.id === VIEW.id) || meta.exhibits[0]; const vi = Math.min(VIEW.v || 0, ex.variants.length - 1);
+  const [cx, cz] = CFG.card.pad, D = Math.max(ex.padL - 6, 21), t = new THREE.Vector3(cx, 2.2, cz);
+  VIEWS = { iso: [new THREE.Vector3(cx - 0.6 * D, 0.36 * D, cz + 0.7 * D), t], side: [new THREE.Vector3(cx, 4.2, cz + 0.85 * D), t],
+    top: [new THREE.Vector3(cx, 1.25 * D, cz + 0.01), new THREE.Vector3(cx, 0, cz)], along: [new THREE.Vector3(cx - 0.95 * D, 4.5, cz + 0.06 * D), t], scheme: [new THREE.Vector3(cx - 0.62 * D, 0.5 * D, cz + 0.92 * D), new THREE.Vector3(cx + 0.03 * D, 1.6, cz)] };
+  const S = D * 0.7 + 4; Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S }); sun.shadow.camera.updateProjectionMatrix();
+  sun.target.position.set(cx, 0, cz); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 120);
+  viewSet('iso');
+  loader.load(CFG.varDir + ex.variants[vi].file.replace('.glb', '.glb.wasm'), gl => {
+    const root = gl.scene; root.position.set(cx - ex.px, 0, cz - ex.pz);
+    const near = (c, r, g, b) => Math.abs(c.r - r) < 0.012 && Math.abs(c.g - g) < 0.012 && Math.abs(c.b - b) < 0.012;
+    root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = false;
+      for (const m of [].concat(o.material)) if (m && m.isMeshStandardMaterial) m.envMapIntensity = 1.0;
+      const m = [].concat(o.material)[0]; if (!m || !m.color) return;
+      if (near(m.color, 0.784, 0.271, 0.184)) vgroups.ropes.push(o);
+      else if (near(m.color, 0.761, 0.227, 0.173) || near(m.color, 0.106, 0.114, 0.122)) vgroups.bars.push(o); });
+    scene.add(root); document.getElementById('start').hidden = true; window.__ready = true;
+    if (parent !== window) parent.postMessage({ tsk3d: 'ready' }, '*');
+  });
+}
+
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 const TEST = new URLSearchParams(location.search).has('test');
-if (TEST) { renderer.setPixelRatio(1); renderer.shadowMap.enabled = false; }
+if (VIEW && TEST) window.__shot = () => { orbit.update(); renderer.render(scene, camera); return canvas.toDataURL('image/jpeg', 0.9); };
+if (TEST) { renderer.setPixelRatio(1); if (!VIEW) renderer.shadowMap.enabled = false; }
 function frame(dt) { update(dt); renderer.render(scene, camera); }
 if (!TEST) renderer.setAnimationLoop(() => frame(Math.min(0.05, clock.getDelta())));
 window.__walk = { EXH, loadVariant, scene, camera, renderer, RIG, MOCAP, driveMocap, poseWalk, avatar, step: (n, dt) => { for (let i = 0; i < n; i++) update(dt); renderer.render(scene, camera); }, pos, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, keys, toggleView, CFG };

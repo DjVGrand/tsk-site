@@ -227,8 +227,11 @@ footer small{opacity:.7}
 .dialog:not(.wide) .info-main,.dialog:not(.wide) .info-side{display:flex;flex-direction:column;gap:14px}
 .info-main{display:flex;flex-direction:column;gap:10px;min-width:0}
 .media{background:var(--soft);display:flex;flex-direction:column;min-width:0}
-.mtabs{display:flex;gap:6px;padding:12px 60px 0 12px}
-.mtab{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:.85rem;font-weight:600;cursor:pointer}
+.mtabs{display:flex;gap:6px;padding:12px 60px 0 12px;min-width:0}
+.mtab{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:.85rem;font-weight:600;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.pmain .pcap{padding-right:70px;pointer-events:none}
+.pcap:empty{display:none}
+@media (max-width:600px){.mtabs{gap:4px;padding:10px 56px 0 10px}.mtab{padding:6px 8px;font-size:.76rem;flex:1 1 auto;min-width:0}.mlong{display:none}.pmain img{height:auto;aspect-ratio:16/9;max-height:52vh}}
 .mtab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .media-stage{min-width:0}
 .viewer{position:relative;height:min(60vh,560px);min-height:320px;background:var(--soft)}
@@ -242,7 +245,10 @@ footer small{opacity:.7}
 .vbtn{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.8rem;font-weight:500;cursor:pointer}
 .vbtn:hover{border-color:var(--ink)}
 .vbtn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-@media (max-width:760px){.dialog.wide .info{grid-template-columns:1fr}.vhint{display:none}.viewer{height:52vh}}
+@media (max-width:760px){.dialog.wide .info{grid-template-columns:1fr}.vhint{display:none}.viewer{height:calc(48vh + 52px);min-height:340px}
+  .viewer>iframe{height:calc(100% - 52px)!important}
+  .vbar{left:0;right:0;bottom:0;height:52px;padding:0 10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;background:var(--soft);border-top:1px solid var(--line)}
+  .vbar::-webkit-scrollbar{display:none}.vbtn{flex:0 0 auto;white-space:nowrap}}
 
 
 .kv{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 10px;font-size:.88rem}
@@ -729,7 +735,7 @@ const BASE_SPECS = Array.isArray(SITE.baseSpecs)&&SITE.baseSpecs.length?SITE.bas
 })();
 const PRODUCTS=(SITE.products||[]).filter(p=>p.variants&&p.variants.length).map(p=>({id:p.id, type:+p.model||0, code:p.code||"", name:p.name,
   def:Math.min(+p.defaultVariant||0,p.variants.length-1), desc:p.desc||"", stages:p.stages||[],
-  images:(p.schemes||[]).map(x=>[x.title,x.src]), photos:p.photos||[],
+  images:(p.schemes||[]).map(x=>[x.title,x.src]), renders:(p.renders||[]).map(x=>[x.title,x.src]), photos:p.photos||[],
   variants:p.variants.map(v=>Object.assign({},v,{L:+v.L,W:+v.W,n:+v.n,use:Array.isArray(v.use)?v.use:(PURPOSES[v.use]||[])}))}));
 const NEWS_ON=!(SITE.settings&&SITE.settings.newsVisible===false);
 if(!NEWS_ON){ const a=document.querySelector('nav.menu a[data-route="news"]'); if(a) a.remove(); }
@@ -739,7 +745,7 @@ const fmtN = x => String(x).replace(".",",");
 function card(p){
   const vs=p.variants, minL=Math.min(...vs.map(v=>v.L)), maxL=Math.max(...vs.map(v=>v.L)), maxN=Math.max(...vs.map(v=>v.n)), rng=(a,b,u)=>a===b?`${fmtN(a)}${u}`:`${fmtN(a)}–${fmtN(b)}${u}`, nTxt=vs.every(v=>v.nText)?vs[0].nText:`до ${maxN}`;
   return `<button class="card" type="button" data-id="${p.id}">
-    <div class="pic">${p.type?`<span class="badge">3D-модель</span>`:""}${p.images[0]?`<img src="${IMG[p.images[0][1]]}" alt="Схема ${esc(p.name)}">`:p.photos[0]?`<img src="${IMG[p.photos[0]]}" alt="${esc(p.name)}">`:""}</div>
+    <div class="pic">${p.type?`<span class="badge">3D-модель</span>`:""}${p.renders[0]?`<img src="${IMG[p.renders[0][1]]}" alt="${esc(p.name)}">`:p.images[0]?`<img src="${IMG[p.images[0][1]]}" alt="Схема ${esc(p.name)}">`:p.photos[0]?`<img src="${IMG[p.photos[0]]}" alt="${esc(p.name)}">`:""}</div>
     <div class="body">
       <span class="code">${esc(p.code)}</span>
       <h3>${esc(p.name)}</h3>
@@ -776,7 +782,7 @@ function pickResults(){
 }
 function renderPick(){
   const r=pickResults(), el=document.getElementById("pickRes"); if(!el) return;
-  el.innerHTML=r.length?`<div class="pres">${r.slice(0,6).map(({p,v,vi})=>`<div class="pr"><img src="${IMG[(p.images[0]||[])[1]||p.photos[0]]}" alt="">
+  el.innerHTML=r.length?`<div class="pres">${r.slice(0,6).map(({p,v,vi})=>`<div class="pr"><img src="${IMG[(p.renders[0]||p.images[0]||[])[1]||p.photos[0]]}" alt="">
       <div><h3>${esc(v.name)}</h3><div class="meta">${fmtN(v.L)} × ${fmtN(v.W)} м · до ${esc(v.nText||v.n)} ниток · ${esc(v.use.length>1?"тренировки и соревнования":"тренировки")}</div>
       <div class="act"><button type="button" class="btn btn-rope" data-pick-open="${esc(p.id)}" data-vi="${vi}">Подробнее${p.type?" и 3D":""}</button><a class="btn btn-ghost" href="#request" data-req="${esc(v.name)}">Запросить предложение</a></div></div></div>`).join("")}${r.length>6?`<p class="muted-s">и ещё ${r.length-6} — смотрите каталог</p>`:""}</div>`
     :`<div class="empty">В каталоге нет готового варианта под эти условия. Напишите нам — подберём или изготовим под задачу.<div style="margin-top:12px"><a class="btn btn-rope" href="#request">Связаться</a></div></div>`;
@@ -1220,9 +1226,9 @@ function setMedia(mode){
   stop3D();
   dlg.querySelectorAll(".mtab").forEach(b=>b.setAttribute("aria-selected",b.dataset.mode===mode));
   if(mode==="3d"){ m.innerHTML=viewerHTML(); start3D(); }
-  else if(mode==="photo"){ curPhoto=0; m.innerHTML=`<div class="pgal"><figure class="pmain"><img id="pMain" src="${IMG[p.photos[0]]}" alt="${esc(CAP[p.photos[0]])}"><button type="button" class="pnav pprev" data-step="-1" aria-label="Предыдущее фото">‹</button><button type="button" class="pnav pnext" data-step="1" aria-label="Следующее фото">›</button><span class="pcount" id="pCount">1 / ${p.photos.length}</span></figure>
-      <div class="pthumbs">${p.photos.map((k,i)=>`<button type="button" class="pth" data-ph="${k}" aria-pressed="${i===0}" aria-label="${esc(CAP[k])}"><img src="${IMG[k]}" alt=""></button>`).join("")}</div></div>`; }
-  else { const im=p.images.find(x=>x[1]===mode); if(!im){m.innerHTML="";return;} m.innerHTML=`<div class="pic"><img src="${IMG[im[1]]}" alt="${esc(p.name)}: ${esc(im[0])}"></div>`; }
+  else { const L=galList(mode); if(!L.length){m.innerHTML="";return;} curList=L; curPhoto=0;
+    m.innerHTML=`<div class="pgal"><figure class="pmain"><img id="pMain" src="${IMG[L[0][1]]}" alt="${esc(L[0][0])}">${L.length>1?`<button type="button" class="pnav pprev" data-step="-1" aria-label="Предыдущее изображение">‹</button><button type="button" class="pnav pnext" data-step="1" aria-label="Следующее изображение">›</button><span class="pcount" id="pCount">1 / ${L.length}</span>`:""}<figcaption class="pcap" id="pCap">${mode==="photo"?"":esc(L[0][0])}</figcaption></figure>
+      ${L.length>1?`<div class="pthumbs">${L.map(([t,k],i)=>`<button type="button" class="pth" data-ph="${i}" aria-pressed="${i===0}" aria-label="${esc(t)}"><img src="${IMG[k]}" alt="" loading="lazy"></button>`).join("")}</div>`:""}</div>`; }
 }
 function renderVariant(){
   const p=curProduct, v=p.variants[curVariant];
@@ -1233,22 +1239,23 @@ function renderVariant(){
   dlg.querySelector("[data-req]").dataset.req=v.name;
   if(curMode==="3d") setMedia("3d");
 }
-let curPhoto=0;
+let curPhoto=0, curList=[];
+function galList(mode){ const p=curProduct; return mode==="photo"?p.photos.map(k=>[CAP[k]||p.name,k]):mode==="viz"?p.renders:mode==="schemes"?p.images:[]; }
 function showPhoto(i){
-  const ps=curProduct.photos, n=ps.length; if(!n) return;
-  curPhoto=(i+n)%n; const k=ps[curPhoto], im=dlg.querySelector("#pMain"); if(!im) return;
-  im.src=IMG[k]; im.alt=CAP[k];
+  const ps=curList, n=ps.length; if(!n) return;
+  curPhoto=(i+n)%n; const k=ps[curPhoto][1], im=dlg.querySelector("#pMain"); if(!im) return;
+  im.src=IMG[k]; im.alt=ps[curPhoto][0]; const cp=dlg.querySelector("#pCap"); if(cp&&curMode!=="photo") cp.textContent=ps[curPhoto][0];
   dlg.querySelectorAll(".pth").forEach((b,j)=>b.setAttribute("aria-pressed",j===curPhoto));
   const t=dlg.querySelectorAll(".pth")[curPhoto]; if(t) t.scrollIntoView({block:"nearest",inline:"nearest"});
-  dlg.querySelector("#pCount").textContent=`${curPhoto+1} / ${n}`;
+  const pc=dlg.querySelector("#pCount"); if(pc) pc.textContent=`${curPhoto+1} / ${n}`;
 }
 function openProduct(id,vi){
   const p=PRODUCTS.find(x=>x.id===id); if(!p) return;
-  lastFocus=document.activeElement; curProduct=p; curVariant=(vi>=0&&vi<p.variants.length)?vi:p.def; curMode=p.type?"3d":p.photos.length?"photo":(p.images[0]?p.images[0][1]:"none");
+  lastFocus=document.activeElement; curProduct=p; curVariant=(vi>=0&&vi<p.variants.length)?vi:p.def; curMode=p.type?"3d":p.photos.length?"photo":p.renders.length?"viz":p.images.length?"schemes":"none";
   dlg.classList.add("wide");
   dlg.innerHTML=`<button class="close" type="button" aria-label="Закрыть">×</button>
     <div class="media">
-      <div class="mtabs" role="tablist">${p.type?`<button class="mtab" type="button" role="tab" data-mode="3d">3D-модель</button>`:""}${p.photos.length?`<button class="mtab" type="button" role="tab" data-mode="photo">Фото</button>`:""}${p.images.map(([t,k])=>`<button class="mtab" type="button" role="tab" data-mode="${k}">${esc(t)}</button>`).join("")}</div>
+      <div class="mtabs" role="tablist">${p.type?`<button class="mtab" type="button" role="tab" data-mode="3d">3D<span class="mlong">-модель</span></button>`:""}${p.photos.length?`<button class="mtab" type="button" role="tab" data-mode="photo">Фото</button>`:""}${p.renders.length?`<button class="mtab" type="button" role="tab" data-mode="viz">Визуализация</button>`:""}${p.images.length?`<button class="mtab" type="button" role="tab" data-mode="schemes">Схем${p.images.length>1?"ы":"а"}</button>`:""}</div>
       <div class="media-stage"></div>
     </div>
     <div class="info">
@@ -1276,7 +1283,7 @@ function openProduct(id,vi){
 function closeProduct(){stop3D(); if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});} overlay.hidden=true; document.body.style.overflow=""; if(lastFocus&&document.contains(lastFocus)) lastFocus.focus();}
 dlg.addEventListener("click",e=>{
   const t=e.target.closest(".mtab"); if(t){setMedia(t.dataset.mode); return;}
-  const ph=e.target.closest(".pth"); if(ph){ showPhoto(curProduct.photos.indexOf(ph.dataset.ph)); return; }
+  const ph=e.target.closest(".pth"); if(ph){ showPhoto(+ph.dataset.ph); return; }
   const st=e.target.closest(".pnav"); if(st){ showPhoto(curPhoto+Number(st.dataset.step)); return; }
   const vi=e.target.closest("[data-vi]"); if(vi){curVariant=+vi.dataset.vi; renderVariant(); return;}
   const v=e.target.closest("[data-v]"); if(v&&viewer){viewer.setView(v.dataset.v); return;}

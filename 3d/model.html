@@ -4,106 +4,26 @@
 <meta name="robots" content="noindex">
 <title>3D-модель ТСК</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#cfdde8;font:14px/1.4 "Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1D3044}
+html,body{margin:0;height:100%;overflow:hidden;background:#b9cde0;font:14px/1.4 "Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1D3044}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #c:active{cursor:grabbing}
-#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);padding:8px 14px;border-radius:8px;box-shadow:0 4px 16px rgba(20,40,60,.2)}
-#msg[hidden]{display:none}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);padding:8px 14px;border-radius:8px;box-shadow:0 4px 16px rgba(20,40,60,.2)}
+#start,#stand,#busy,.hud,.btns,.joy{display:none!important}
+[hidden]{display:none!important}
 </style>
 </head><body>
 <canvas id="c"></canvas>
-<div id="msg">Загружаю 3D-модель…</div>
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
-<script type="module">
-// 3D-модель для карточки ТСК: та же модель, что в прогулке по площадке, на своей площадке (запечённая земля двора).
-// Управление приходит из карточки сайта сообщениями: {view}, {toggle, on}, {spin}.
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-const Q = new URLSearchParams(location.search), ID = Q.get('id') || 'tsk-1', VI = +(Q.get('v') || 0);
-const msg = document.getElementById('msg');
-const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.AgXToneMapping;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9c8e4);
-scene.fog = new THREE.Fog(0xcad9e6, 120, 420);
-const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1500);
-const pmrem = new THREE.PMREMGenerator(renderer);
-new HDRLoader().load('./models/sky_env.hdr.wasm', t => { t.mapping = THREE.EquirectangularReflectionMapping; scene.environment = pmrem.fromEquirectangular(t).texture; scene.environmentIntensity = 0.9; t.dispose(); });
-new THREE.TextureLoader().load('./models/sky.jpg', t => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; scene.background = t; });
-scene.add(new THREE.HemisphereLight(0xdfeeff, 0x6b7a55, 0.55));
-const sun = new THREE.DirectionalLight(0xffeed1, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
-sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.02; scene.add(sun, sun.target);
-const SUN_DIR = new THREE.Vector3(-0.362, 0.766, 0.531).normalize();
-const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.maxPolarAngle = Math.PI / 2 - 0.03; controls.minDistance = 3;
-
-const groups = { ropes: [], bars: [] };
-const near = (c, r, g, b) => Math.abs(c.r - r) < 0.012 && Math.abs(c.g - g) < 0.012 && Math.abs(c.b - b) < 0.012;
-let VIEWS = null, target = new THREE.Vector3();
-function setView(k) { const p = VIEWS && VIEWS[k]; if (!p) return; camera.position.copy(p); controls.target.copy(target); controls.update(); }
-
-async function init() {
-  const meta = await (await fetch('./models/variants.json')).json();
-  const ex = meta.exhibits.find(e => e.id === ID); if (!ex) { msg.textContent = 'Модель не найдена'; return; }
-  const v = ex.variants[Math.min(VI, ex.variants.length - 1)];
-  const px = ex.px, pz = ex.pz, L = ex.padL, W = ex.padW;
-  target.set(px, 2.4, pz);
-  // земля: вырезка из запечённых плиток двора вокруг площадки
-  const M = 6, X0 = px - L / 2 - M, X1 = px + L / 2 + M, Z0 = pz - W / 2 - M, Z1 = pz + W / 2 + M, PPM = 40;
-  const gj = await (await fetch('./models/ground/ground.json')).json();
-  const cw = Math.round((X1 - X0) * PPM), ch = Math.round((Z1 - Z0) * PPM), cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-  const g = cv.getContext('2d');
-  const tiles = gj.tiles.map(t => ({ ...t, tx0: t.x0, tx1: t.x1, tz0: -t.y1, tz1: -t.y0 })).filter(t => t.tx1 > X0 && t.tx0 < X1 && t.tz1 > Z0 && t.tz0 < Z1);
-  await Promise.all(tiles.map(t => new Promise(res => { const im = new Image(); im.onload = () => {
-    const sx = im.width / (t.tx1 - t.tx0), sz = im.height / (t.tz1 - t.tz0);
-    const ax0 = Math.max(X0, t.tx0), ax1 = Math.min(X1, t.tx1), az0 = Math.max(Z0, t.tz0), az1 = Math.min(Z1, t.tz1);
-    g.drawImage(im, (ax0 - t.tx0) * sx, (az0 - t.tz0) * sz, (ax1 - ax0) * sx, (az1 - az0) * sz, (ax0 - X0) * PPM, (az0 - Z0) * PPM, (ax1 - ax0) * PPM, (az1 - az0) * PPM); res(); };
-    im.onerror = res; im.src = './models/ground/' + t.file.replace('.png', '.webp'); })));
-  // фон вокруг вырезки — цвет газона по её краю
-  const px_ = g.getImageData(0, 0, cw, ch).data; let r = 0, gg = 0, b = 0, n = 0;
-  for (let i = 0; i < px_.length; i += 4 * 97) { const R = px_[i], G = px_[i + 1], B = px_[i + 2]; if (G > R * 1.12 && G > B * 1.12 && G > 70) { r += R; gg += G; b += B; n++; } }
-  if (!n) { r = 96; gg = 130; b = 70; n = 1; }
-  const lawn = new THREE.Color(`rgb(${Math.round(r / n)},${Math.round(gg / n)},${Math.round(b / n)})`);
-  const far = new THREE.Mesh(new THREE.CircleGeometry(600, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: lawn }));
-  far.position.set(px, -0.01, pz); scene.add(far);
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-  ground.position.set((X0 + X1) / 2, 0, (Z0 + Z1) / 2); scene.add(ground);
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false }));
-  shadow.position.set((X0 + X1) / 2, 0.003, (Z0 + Z1) / 2); shadow.receiveShadow = true; scene.add(shadow);
-  // солнце и его тени — по площадке
-  const S = Math.max(L, W) * 0.62 + 4;
-  sun.target.position.set(px, 0, pz); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 120);
-  Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 300 }); sun.shadow.camera.updateProjectionMatrix();
-  const D = Math.max(L, W);
-  VIEWS = { iso: new THREE.Vector3(px - 0.5 * D, 0.42 * D, pz + 0.62 * D), side: new THREE.Vector3(px, 4, pz + 1.05 * D),
-    top: new THREE.Vector3(px, 1.25 * D, pz + 0.01), along: new THREE.Vector3(px - 0.9 * D, 5, pz) };
-  controls.maxDistance = D * 3; setView('iso');
-  // сама конструкция — тот же файл, что в прогулке
-  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-  loader.load('./models/variants/' + v.file.replace('.glb', '.glb.wasm'), gl => {
-    gl.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = true;
-      const m = [].concat(o.material)[0]; if (!m || !m.color) return;
-      if (near(m.color, 0.784, 0.271, 0.184)) groups.ropes.push(o);
-      else if (near(m.color, 0.761, 0.227, 0.173) || near(m.color, 0.106, 0.114, 0.122)) groups.bars.push(o); });
-    scene.add(gl.scene); msg.hidden = true; parent.postMessage({ tsk3d: 'ready' }, '*');
-  }, undefined, () => { msg.textContent = 'Не удалось загрузить 3D-модель'; });
-}
-init().catch(() => { msg.textContent = 'Не удалось загрузить 3D-модель'; });
-
-addEventListener('message', e => { const d = e.data || {}; if (d.tsk3d !== 'cmd') return;
-  if (d.view) setView(d.view);
-  if (d.toggle && groups[d.toggle]) groups[d.toggle].forEach(o => o.visible = !!d.on);
-  if ('spin' in d) { controls.autoRotate = !!d.spin; controls.autoRotateSpeed = 1.2; } });
-
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
-addEventListener('resize', resize); resize();
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+<div id="load">Загружаю 3D-модель…</div>
+<div class="hud"><small id="hint"></small></div>
+<div class="btns"><button id="view" type="button"></button></div>
+<div class="joy" id="joyL"><i></i></div><div class="joy" id="joyR"><i></i></div>
+<div id="start"><p id="startText"></p><button id="go" type="button" hidden></button></div>
+<div id="stand" hidden></div>
+<div id="busy" hidden></div>
+<script>
+// карточка сайта: конструкция и вариант — из адреса (?id=tsk-1&v=1)
+(function () { var q = new URLSearchParams(location.search); window.__VIEW = { id: q.get('id') || 'tsk-1', v: +(q.get('v') || 0) }; })();
 </script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/","three-mesh-bvh":"./vendor/bvh/index.module.js"}}</script>
+<script type="module" src="./main.js"></script>
 </body></html>
