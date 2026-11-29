@@ -697,9 +697,11 @@ const BASE_SPECS = Array.isArray(SITE.baseSpecs)&&SITE.baseSpecs.length?SITE.bas
     if(note){const s=document.createElement("span"); s.className="mono"; s.style.color="var(--muted)"; s.textContent=note; box.appendChild(s);} box.hidden=!vals.filter(Boolean).length; };
   fill(cs[0],ph,""); fill(cs[1],[C.email],C.emailNote||""); fill(cs[2],[C.address],C.postAddress?"Для корреспонденции: "+C.postAddress:"");
 })();
+function vizFor(p,vi){ return p.renders.filter(r=>r[2]===vi||r[2]===-1); }
+function defRender(p){ return vizFor(p,p.def)[0]||p.renders[0]; }
 const PRODUCTS=(SITE.products||[]).filter(p=>p.variants&&p.variants.length).map(p=>({id:p.id, type:+p.model||0, code:p.code||"", name:p.name,
   def:Math.min(+p.defaultVariant||0,p.variants.length-1), desc:p.desc||"", stages:p.stages||[],
-  images:(p.schemes||[]).map(x=>[x.title,x.src]), renders:(p.renders||[]).map(x=>[x.title,x.src]), photos:p.photos||[],
+  images:(p.schemes||[]).map(x=>[x.title,x.src]), renders:(p.renders||[]).map(x=>[x.title,x.src,+(x.variant??-1)]), photos:p.photos||[],
   variants:p.variants.map(v=>Object.assign({},v,{L:+v.L,W:+v.W,n:+v.n,use:Array.isArray(v.use)?v.use:(PURPOSES[v.use]||[])}))}));
 const NEWS_ON=!(SITE.settings&&SITE.settings.newsVisible===false);
 if(!NEWS_ON){ const a=document.querySelector('nav.menu a[data-route="news"]'); if(a) a.remove(); }
@@ -709,7 +711,7 @@ const fmtN = x => String(x).replace(".",",");
 function card(p){
   const vs=p.variants, minL=Math.min(...vs.map(v=>v.L)), maxL=Math.max(...vs.map(v=>v.L)), maxN=Math.max(...vs.map(v=>v.n)), rng=(a,b,u)=>a===b?`${fmtN(a)}${u}`:`${fmtN(a)}–${fmtN(b)}${u}`, nTxt=vs.every(v=>v.nText)?vs[0].nText:`до ${maxN}`;
   return `<button class="card" type="button" data-id="${p.id}">
-    <div class="pic">${p.type?`<span class="badge">3D-модель</span>`:""}${p.renders[0]?`<img src="${IMG[p.renders[0][1]]}" alt="${esc(p.name)}">`:p.images[0]?`<img src="${IMG[p.images[0][1]]}" alt="Схема ${esc(p.name)}">`:p.photos[0]?`<img src="${IMG[p.photos[0]]}" alt="${esc(p.name)}">`:""}</div>
+    <div class="pic">${p.type?`<span class="badge">3D-модель</span>`:""}${defRender(p)?`<img src="${IMG[defRender(p)[1]]}" alt="${esc(p.name)}">`:p.images[0]?`<img src="${IMG[p.images[0][1]]}" alt="Схема ${esc(p.name)}">`:p.photos[0]?`<img src="${IMG[p.photos[0]]}" alt="${esc(p.name)}">`:""}</div>
     <div class="body">
       <span class="code">${esc(p.code)}</span>
       <h3>${esc(p.name)}</h3>
@@ -1176,10 +1178,15 @@ function renderVariant(){
   dlg.querySelector("#dlgTitle").textContent=v.name;
   dlg.querySelector("#vSpecs").innerHTML=[["Общая длина",fmtN(v.L)+" м"],["Общая ширина",fmtN(v.W)+" м"],["Максимум ниток",v.nNote||v.nText||v.n],["Назначение",v.use.join("; ")]].map(([k,x])=>`<tr><td>${esc(k)}</td><td><b>${esc(x)}</b></td></tr>`).join("");
   dlg.querySelector("[data-req]").dataset.req=v.name;
-  if(curMode==="3d") setMedia("3d");
+  if(curMode==="3d"||curMode==="viz") setMedia(curMode);
 }
 let curPhoto=0, curList=[];
-function galList(mode){ const p=curProduct; return mode==="photo"?p.photos.map(k=>[CAP[k]||p.name,k]):mode==="viz"?p.renders:mode==="schemes"?p.images:[]; }
+function galList(mode){ const p=curProduct; if(mode==="photo") return p.photos.map(k=>[CAP[k]||p.name,k]);
+  if(mode!=="viz") return [];
+  const v=p.variants[curVariant], own=vizFor(p,curVariant);           // визуализация выбранного типоразмера
+  if(own.length) return own.map(([t,k])=>[v.name+" · "+t,k]);
+  const d=p.variants[p.def]||v;                                         // пока нет — показываем размер по умолчанию и пишем об этом
+  return vizFor(p,p.def).map(([t,k])=>["Показан "+d.name+" · "+t,k]); }
 function showPhoto(i){
   const ps=curList, n=ps.length; if(!n) return;
   curPhoto=(i+n)%n; const k=ps[curPhoto][1], im=dlg.querySelector("#pMain"); if(!im) return;
@@ -1190,11 +1197,11 @@ function showPhoto(i){
 }
 function openProduct(id,vi){
   const p=PRODUCTS.find(x=>x.id===id); if(!p) return;
-  lastFocus=document.activeElement; curProduct=p; curVariant=(vi>=0&&vi<p.variants.length)?vi:p.def; curMode=p.type?"3d":p.photos.length?"photo":p.renders.length?"viz":p.images.length?"schemes":"none";
+  lastFocus=document.activeElement; curProduct=p; curVariant=(vi>=0&&vi<p.variants.length)?vi:p.def; curMode=p.type?"3d":p.photos.length?"photo":p.renders.length?"viz":"none";
   dlg.classList.add("wide");
   dlg.innerHTML=`<button class="close" type="button" aria-label="Закрыть">×</button>
     <div class="media">
-      <div class="mtabs" role="tablist">${p.type?`<button class="mtab" type="button" role="tab" data-mode="3d">3D<span class="mlong">-модель</span></button>`:""}${p.photos.length?`<button class="mtab" type="button" role="tab" data-mode="photo">Фото</button>`:""}${p.renders.length?`<button class="mtab" type="button" role="tab" data-mode="viz">Визуализация</button>`:""}${p.images.length?`<button class="mtab" type="button" role="tab" data-mode="schemes">Схем${p.images.length>1?"ы":"а"}</button>`:""}</div>
+      <div class="mtabs" role="tablist">${p.type?`<button class="mtab" type="button" role="tab" data-mode="3d">3D<span class="mlong">-модель</span></button>`:""}${p.photos.length?`<button class="mtab" type="button" role="tab" data-mode="photo">Фото</button>`:""}${p.renders.length?`<button class="mtab" type="button" role="tab" data-mode="viz">Визуализация</button>`:""}</div>
       <div class="media-stage"></div>
     </div>
     <div class="info">
