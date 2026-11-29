@@ -403,9 +403,21 @@ function buildModel(cfg){
       const n=Math.max(1,Math.ceil((ymax-bse+0.45)/SEG)), h=n*SEG;
       const c=new T.Mesh(new T.CylinderGeometry(R,R,h,20),paint); c.position.set(x,bse+h/2,z); scene.add(c);
       const plate=(y,t,s)=>{const p=new T.Mesh(new T.BoxGeometry(s,t,s),dark); p.position.set(x,bse+y,z); scene.add(p);};
-      plate(0.01,0.02,0.5);
-      for(let k=1;k<n;k++){ plate(k*SEG-0.012,0.024,0.4); plate(k*SEG+0.012,0.024,0.4); }
-      plate(h+0.01,0.02,0.4);
+      /* колонна по чертежу: секции 3020 из трубы 219, на концах секций фланцы 400×400 с косынками */
+      const gtri=new T.Shape(); gtri.moveTo(0,0); gtri.lineTo(0.085,0); gtri.lineTo(0,0.13); gtri.lineTo(0,0); const gGeo=new T.ExtrudeGeometry(gtri,{depth:0.012,bevelEnabled:false}).translate(0,0,-0.006);
+      const gus=(y,dir)=>{for(let a=0;a<4;a++){ const g=new T.Mesh(gGeo,dark); const ang=a*Math.PI/2+Math.PI/4; g.position.set(x+Math.cos(ang)*R,bse+y,z+Math.sin(ang)*R); g.rotation.y=-ang; g.scale.y=dir; g.castShadow=true; scene.add(g);} };
+      plate(0.01,0.02,0.4); gus(0.02,1);
+      for(let k=1;k<n;k++){ plate(k*SEG-0.012,0.024,0.4); plate(k*SEG+0.012,0.024,0.4); gus(k*SEG-0.024,-1); gus(k*SEG+0.024,1); }
+      plate(h+0.01,0.02,0.4); gus(h,-1);
+    });
+    /* горизонтальная опора лежит на приваренной к колонне полке: лист с ложементом под трубу 159 и косынка снизу */
+    pipes.forEach(([px,py,z0,z1,pxx,pzs])=>{ const sd=Math.sign(px-pxx)||1, r0=R, r1=Math.abs(px-pxx)+0.09, L=r1-r0, top=py-0.0795-0.004;
+      pzs.forEach(pz=>{
+        const sh=new T.Mesh(new T.BoxGeometry(L,0.012,0.2),dark); sh.position.set(pxx+sd*(r0+L/2),top-0.006,pz); sh.castShadow=true; scene.add(sh);
+        const cr=new T.Mesh(new T.CylinderGeometry(0.0835,0.0835,0.2,20,1,true,-Math.PI/2,Math.PI),new T.MeshLambertMaterial({color:0xdadddf,side:T.DoubleSide})); cr.rotation.x=Math.PI/2; cr.position.set(px,py,pz); cr.castShadow=true; scene.add(cr);
+        const tri=new T.Shape(); tri.moveTo(0,0); tri.lineTo(L,0); tri.lineTo(0,-0.2); tri.lineTo(0,0);
+        const gg=new T.Mesh(new T.ExtrudeGeometry(tri,{depth:0.012,bevelEnabled:false}),dark); gg.scale.x=sd; gg.position.set(pxx+sd*r0,top-0.012,pz-0.006); gg.castShadow=true; scene.add(gg);
+      });
     });
     (__lastSt.logs||cfg.spec.logs||[]).forEach(([x0,x1,z,y,r])=>{ const len=x1-x0;
       const lg=new T.Mesh(new T.CylinderGeometry(r*0.9,r,len,24,1),[SH.bark(),SH.end(),SH.end()]);
@@ -644,11 +656,21 @@ function mount3D(box,cfg){
       const n=Math.max(1,Math.ceil((ymax-bse+0.45)/SEG)), h=n*SEG;
       const c=new T.Mesh(new T.CylinderGeometry(R,R,h,24),paint); c.position.set(x,bse+h/2,z); c.castShadow=true; scene.add(c);
       const plate=(y,t,s)=>{const p=new T.Mesh(new T.BoxGeometry(s,t,s),dark); p.position.set(x,bse+y,z); p.castShadow=true; scene.add(p);};
-      plate(0.01,0.02,0.5);
-      for(let k=1;k<n;k++){ plate(k*SEG-0.012,0.024,0.4); plate(k*SEG+0.012,0.024,0.4); }
-      plate(h+0.01,0.02,0.4);
-      /* косынки у основания */
-      for(let a=0;a<4;a++){ const g=new T.Mesh(new T.BoxGeometry(0.012,0.22,0.16),dark); const ang=a*Math.PI/2; g.position.set(x+Math.cos(ang)*(R+0.08),bse+0.13,z+Math.sin(ang)*(R+0.08)); g.rotation.y=-ang; g.castShadow=true; scene.add(g);}
+      /* колонна по чертежу: секции 3020 из трубы 219, на концах секций фланцы 400×400 с косынками */
+      const gtri=new T.Shape(); gtri.moveTo(0,0); gtri.lineTo(0.085,0); gtri.lineTo(0,0.13); gtri.lineTo(0,0); const gGeo=new T.ExtrudeGeometry(gtri,{depth:0.012,bevelEnabled:false}).translate(0,0,-0.006);
+      const gus=(y,dir)=>{for(let a=0;a<4;a++){ const g=new T.Mesh(gGeo,dark); const ang=a*Math.PI/2+Math.PI/4; g.position.set(x+Math.cos(ang)*R,bse+y,z+Math.sin(ang)*R); g.rotation.y=-ang; g.scale.y=dir; g.castShadow=true; scene.add(g);} };
+      plate(0.01,0.02,0.4); gus(0.02,1);
+      for(let k=1;k<n;k++){ plate(k*SEG-0.012,0.024,0.4); plate(k*SEG+0.012,0.024,0.4); gus(k*SEG-0.024,-1); gus(k*SEG+0.024,1); }
+      plate(h+0.01,0.02,0.4); gus(h,-1);
+    });
+    /* горизонтальная опора лежит на приваренной к колонне полке: лист с ложементом под трубу 159 и косынка снизу */
+    pipes.forEach(([px,py,z0,z1,pxx,pzs])=>{ const sd=Math.sign(px-pxx)||1, r0=R, r1=Math.abs(px-pxx)+0.09, L=r1-r0, top=py-0.0795-0.004;
+      pzs.forEach(pz=>{
+        const sh=new T.Mesh(new T.BoxGeometry(L,0.012,0.2),dark); sh.position.set(pxx+sd*(r0+L/2),top-0.006,pz); sh.castShadow=true; scene.add(sh);
+        const cr=new T.Mesh(new T.CylinderGeometry(0.0835,0.0835,0.2,20,1,true,-Math.PI/2,Math.PI),new T.MeshLambertMaterial({color:0xdadddf,side:T.DoubleSide})); cr.rotation.x=Math.PI/2; cr.position.set(px,py,pz); cr.castShadow=true; scene.add(cr);
+        const tri=new T.Shape(); tri.moveTo(0,0); tri.lineTo(L,0); tri.lineTo(0,-0.2); tri.lineTo(0,0);
+        const gg=new T.Mesh(new T.ExtrudeGeometry(tri,{depth:0.012,bevelEnabled:false}),dark); gg.scale.x=sd; gg.position.set(pxx+sd*r0,top-0.012,pz-0.006); gg.castShadow=true; scene.add(gg);
+      });
     });
     /* брёвна на стальных опорах */
     (__lastSt.logs||[]).forEach(([x0,x1,z,y,r])=>{ const len=x1-x0;
