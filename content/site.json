@@ -81,6 +81,10 @@
       ],
       "schemes": [
         {
+          "title": "Визуализация",
+          "src": "images/tsk1-render.jpg"
+        },
+        {
           "title": "Схема с перилами",
           "src": "images/tsk1-shema.jpg"
         },
@@ -151,6 +155,10 @@
         "Навесная переправа"
       ],
       "schemes": [
+        {
+          "title": "Визуализация",
+          "src": "images/tsk2-render.jpg"
+        },
         {
           "title": "Схема с перилами",
           "src": "images/tsk2-shema.jpg"
@@ -1393,6 +1401,10 @@
       ],
       "schemes": [
         {
+          "title": "Визуализация",
+          "src": "images/kombi-render.jpg"
+        },
+        {
           "title": "Схема 6/24",
           "src": "images/kombi-6-24-shema.jpg"
         },
@@ -2448,6 +2460,10 @@
         "Переправа по параллельным перилам"
       ],
       "schemes": [
+        {
+          "title": "Визуализация",
+          "src": "images/tsk5-render.jpg"
+        },
         {
           "title": "Схема 3/15",
           "src": "images/tsk-pp-3-15.jpg"
