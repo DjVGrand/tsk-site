@@ -1170,7 +1170,7 @@ function mount3D(box,cfg){
     spin(on){ctl.autoRotate=on; ctl.autoRotateSpeed=1.2;},
     dispose(){alive=false; cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); scene.traverse(o=>{if(o.material){ if(o.material.map) o.material.map.dispose(); o.material.dispose(); } if(o.geometry&&o.geometry!==unit) o.geometry.dispose();}); unit.dispose(); ren.dispose(); try{ren.forceContextLoss();}catch(e){} ren.domElement.remove();} };
 }
-const vstate={ropes:true,bars:true,spin:false,stadium:true};
+const vstate={ropes:true,bars:true,spin:false,stadium:false};
 function viewerHTML(){
   return `<div class="viewer" id="viewer">
     <div class="vmsg" id="vmsg">Загружаю 3D-модель…</div>
@@ -1183,15 +1183,26 @@ function viewerHTML(){
       <span class="vsep"></span>
       <button class="vbtn" type="button" data-t="ropes" aria-pressed="${vstate.ropes}">Перила</button>
       <button class="vbtn" type="button" data-t="bars" aria-pressed="${vstate.bars}">Точки опоры</button>
-      <button class="vbtn" type="button" data-t="stadium" aria-pressed="${vstate.stadium}">Стадион</button>
       <button class="vbtn" type="button" data-spin aria-pressed="${vstate.spin}">Вращать</button>
       <button class="vbtn" type="button" data-fs>На весь экран</button>
     </div>
   </div>`;
 }
+const WALK3D=new Set(["tsk-1","tsk-2","tsk-kombi","tsk-pp"]);
 function start3D(){
   const box=document.getElementById("viewer"), msg=document.getElementById("vmsg");
   const p=curProduct, v=p.variants[curVariant];
+  /* алюминиевые ТСК — та же модель, что на 3D-площадке (/3d/), на своей площадке двора */
+  if(WALK3D.has(p.id)){ const fr=document.createElement("iframe"); fr.src="/3d/model.html?id="+encodeURIComponent(p.id)+"&v="+curVariant;
+    fr.title="3D-модель: "+p.name; fr.setAttribute("allow","fullscreen"); fr.style.cssText="position:absolute;inset:0;width:100%;height:100%;border:0;display:block";
+    box.insertBefore(fr,box.firstChild); let ready=false; const q=[];
+    const send=m=>{ m.tsk3d="cmd"; if(ready) fr.contentWindow.postMessage(m,"*"); else q.push(m); };
+    const onMsg=e=>{ if(e.source===fr.contentWindow&&e.data&&e.data.tsk3d==="ready"){ ready=true; msg.hidden=true; q.splice(0).forEach(m=>fr.contentWindow.postMessage(m,"*")); } };
+    addEventListener("message",onMsg);
+    viewer={ setView:k=>send({view:k}), toggle:(n,on)=>{ if(n!=="stadium") send({toggle:n,on}); }, spin:on=>send({spin:on}),
+      dispose:()=>{ removeEventListener("message",onMsg); fr.remove(); } };
+    viewer.toggle("ropes",vstate.ropes); viewer.toggle("bars",vstate.bars); viewer.spin(vstate.spin);
+    return; }
   loadLibs().then(()=>{
     if(!document.body.contains(box)) return;
     try{ viewer=mount3D(box,{type:p.type,L:v.modelL||v.L,W:v.W,n:v.modelN||v.n,spec:v.spec}); msg.hidden=true;
