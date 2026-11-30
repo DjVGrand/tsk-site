@@ -157,6 +157,21 @@
         },
         {
           "title": "Общий вид",
+          "src": "images/renders/tsk1-v4-3.jpg",
+          "variant": 4
+        },
+        {
+          "title": "С высоты",
+          "src": "images/renders/tsk1-v4-4.jpg",
+          "variant": 4
+        },
+        {
+          "title": "Снизу у стойки",
+          "src": "images/renders/tsk1-v4-5.jpg",
+          "variant": 4
+        },
+        {
+          "title": "Общий вид",
           "src": "images/renders/tsk1-v2-3.jpg",
           "variant": 2
         },
@@ -2572,6 +2587,21 @@
           "title": "Снизу у стойки",
           "src": "images/renders/kombi-5.jpg",
           "variant": 0
+        },
+        {
+          "title": "Общий вид",
+          "src": "images/renders/kombi-v1-3.jpg",
+          "variant": 1
+        },
+        {
+          "title": "С высоты",
+          "src": "images/renders/kombi-v1-4.jpg",
+          "variant": 1
+        },
+        {
+          "title": "Снизу у стойки",
+          "src": "images/renders/kombi-v1-5.jpg",
+          "variant": 1
         }
       ]
     },
@@ -3420,6 +3450,36 @@
           "title": "Снизу у стойки",
           "src": "images/renders/tsk5-5.jpg",
           "variant": 2
+        },
+        {
+          "title": "Общий вид",
+          "src": "images/renders/tsk5-v0-3.jpg",
+          "variant": 0
+        },
+        {
+          "title": "С высоты",
+          "src": "images/renders/tsk5-v0-4.jpg",
+          "variant": 0
+        },
+        {
+          "title": "Снизу у стойки",
+          "src": "images/renders/tsk5-v0-5.jpg",
+          "variant": 0
+        },
+        {
+          "title": "Общий вид",
+          "src": "images/renders/tsk5-v1-3.jpg",
+          "variant": 1
+        },
+        {
+          "title": "С высоты",
+          "src": "images/renders/tsk5-v1-4.jpg",
+          "variant": 1
+        },
+        {
+          "title": "Снизу у стойки",
+          "src": "images/renders/tsk5-v1-5.jpg",
+          "variant": 1
         }
       ]
     }
