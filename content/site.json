@@ -139,6 +139,51 @@
           "title": "Снизу у стойки",
           "src": "images/renders/tsk1-5.jpg",
           "variant": 1
+        },
+        {
+          "title": "Общий вид",
+          "src": "images/renders/tsk1-v0-3.jpg",
+          "variant": 0
+        },
+        {
+          "title": "С высоты",
+          "src": "images/renders/tsk1-v0-4.jpg",
+          "variant": 0
+        },
+        {
+          "title": "Снизу у стойки",
+          "src": "images/renders/tsk1-v0-5.jpg",
+          "variant": 0
+        },
+        {
+          "title": "Общий вид",
+          "src": "images/renders/tsk1-v2-3.jpg",
+          "variant": 2
+        },
+        {
+          "title": "С высоты",
+          "src": "images/renders/tsk1-v2-4.jpg",
+          "variant": 2
+        },
+        {
+          "title": "Снизу у стойки",
+          "src": "images/renders/tsk1-v2-5.jpg",
+          "variant": 2
+        },
+        {
+          "title": "Общий вид",
+          "src": "images/renders/tsk1-v3-3.jpg",
+          "variant": 3
+        },
+        {
+          "title": "С высоты",
+          "src": "images/renders/tsk1-v3-4.jpg",
+          "variant": 3
+        },
+        {
+          "title": "Снизу у стойки",
+          "src": "images/renders/tsk1-v3-5.jpg",
+          "variant": 3
         }
       ]
     },
@@ -1397,6 +1442,66 @@
           "title": "Снизу у стойки",
           "src": "images/renders/tsk2-5.jpg",
           "variant": 1
+        },
+        {
+          "title": "Общий вид",
+          "src": "images/renders/tsk2-v4-3.jpg",
+          "variant": 4
+        },
+        {
+          "title": "С высоты",
+          "src": "images/renders/tsk2-v4-4.jpg",
+          "variant": 4
+        },
+        {
+          "title": "Снизу у стойки",
+          "src": "images/renders/tsk2-v4-5.jpg",
+          "variant": 4
+        },
+        {
+          "title": "Общий вид",
+          "src": "images/renders/tsk2-v2-3.jpg",
+          "variant": 2
+        },
+        {
+          "title": "С высоты",
+          "src": "images/renders/tsk2-v2-4.jpg",
+          "variant": 2
+        },
+        {
+          "title": "Снизу у стойки",
+          "src": "images/renders/tsk2-v2-5.jpg",
+          "variant": 2
+        },
+        {
+          "title": "Общий вид",
+          "src": "images/renders/tsk2-v0-3.jpg",
+          "variant": 0
+        },
+        {
+          "title": "С высоты",
+          "src": "images/renders/tsk2-v0-4.jpg",
+          "variant": 0
+        },
+        {
+          "title": "Снизу у стойки",
+          "src": "images/renders/tsk2-v0-5.jpg",
+          "variant": 0
+        },
+        {
+          "title": "Общий вид",
+          "src": "images/renders/tsk2-v3-3.jpg",
+          "variant": 3
+        },
+        {
+          "title": "С высоты",
+          "src": "images/renders/tsk2-v3-4.jpg",
+          "variant": 3
+        },
+        {
+          "title": "Снизу у стойки",
+          "src": "images/renders/tsk2-v3-5.jpg",
+          "variant": 3
         }
       ]
     },
